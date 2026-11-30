@@ -12,6 +12,10 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # CLAWHUB_TOKEN is an environment secret of "release", which only v* tags
+    # may deploy to, and only admins may create tags. A workflow pushed on a
+    # branch cannot read it.
+    environment: release
     steps:
       - uses: actions/checkout@v4
 
