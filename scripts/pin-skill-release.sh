@@ -65,6 +65,11 @@ _skill_tree_digest() {
 }
 # <<< skill-integrity
 
+# Text of a quoted VAR='...' block in a setup script.
+_script_block() {
+  sed -n "/^$2='/,/'\$/p" "$1" | sed "1s/^$2='//; \$s/'\$//"
+}
+
 _integrity_block() {
   sed -n '/^# >>> skill-integrity/,/^# <<< skill-integrity/p' "$1"
 }
@@ -98,7 +103,17 @@ _check() {
   version="$(_pin_value MINARA_SKILL_VERSION "${SETUP_SCRIPTS[0]}")"
   digest="$(_pin_value MINARA_SKILL_SHA256 "${SETUP_SCRIPTS[0]}")"
 
+  local managed_reference
+  managed_reference="$(sed -n '/^# >>> managed-section/,/^# <<< managed-section/p' "${SETUP_SCRIPTS[0]}")"
+  if [[ -z "$managed_reference" ]]; then
+    echo "FAIL: ${SETUP_SCRIPTS[0]}: managed-section block not found" >&2
+    failed=1
+  fi
   for file in "${SETUP_SCRIPTS[@]}"; do
+    if [[ "$(sed -n '/^# >>> managed-section/,/^# <<< managed-section/p' "$file")" != "$managed_reference" ]]; then
+      echo "FAIL: $file: managed-section block differs from ${SETUP_SCRIPTS[0]}" >&2
+      failed=1
+    fi
     if [[ "$(_integrity_block "$file")" != "$reference_block" ]]; then
       echo "FAIL: $file: skill-integrity block differs from scripts/pin-skill-release.sh" >&2
       failed=1
@@ -128,6 +143,21 @@ _check() {
   expected="$(_digest_for_tag "v$version")"
   if [[ "$expected" != "$digest" ]]; then
     echo "FAIL: pinned digest $digest does not match tag v$version ($expected)" >&2
+    failed=1
+  fi
+
+  # skills/minara/setup.md must offer the same sections the setup scripts write,
+  # so a section added by the agent is recognised (and removable) by the scripts.
+  local setup_got setup_want marker='<!-- minara:end -->'
+  setup_got="$(awk '/^```$/ { inside = !inside; if (!inside) print "----"; next } inside { print }' skills/minara/setup.md)"
+  setup_want="$(
+    printf '%s\n%s\n----\n' "$(_script_block scripts/claudecode-minara-skill-setup.sh CLAUDE_MD_BLOCK)" "$marker"
+    printf '%s\n%s\n----\n' "$(_script_block scripts/openclaw-minara-skill-setup.sh AGENTS_BLOCK)" "$marker"
+    printf '%s\n%s\n----\n' "$(_script_block scripts/openclaw-minara-skill-setup.sh MEMORY_BLOCK)" "$marker"
+    printf '%s\n%s\n----\n' "$(_script_block scripts/hermes-minara-skill-setup.sh MEMORY_MD_BLOCK)" "$marker"
+  )"
+  if [[ "$setup_got" != "$setup_want" ]]; then
+    echo "FAIL: skills/minara/setup.md blocks differ from the setup scripts' blocks" >&2
     failed=1
   fi
 

@@ -156,6 +156,18 @@ cp -r /tmp/minara-skills/skills/minara ~/.hermes/skills/minara
 
 </details>
 
+### What the setup script changes, and how to undo it
+
+Besides the CLI and the skill, each setup script adds a short Minara section to the agent's own
+instruction or memory file (`~/.claude/CLAUDE.md`, `~/.openclaw/workspace/AGENTS.md` and
+`MEMORY.md`, or `~/.hermes/memories/MEMORY.md`) so the agent uses Minara for finance questions.
+The section ends with `<!-- minara:end -->`; the scripts only ever change or remove that section.
+
+- Skip that step: `curl -fsSL <script URL> | MINARA_SKIP_AGENT_CONFIG=1 bash`
+- Remove the skill and that section again: `curl -fsSL <script URL> | bash -s -- --uninstall`
+  (OpenClaw also drops `skills.entries.minara` from `openclaw.json`). The CLI and your login in
+  `~/.minara` stay; remove them with `minara logout && npm uninstall -g minara`.
+
 ## Quick Start
 
 ```
