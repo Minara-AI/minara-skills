@@ -114,7 +114,7 @@ In CLI 0.4.7, turning a strategy on, creating one or editing one has **no CLI co
 
 ### `minara perps leverage` — margin mode
 
-Newer CLIs: `-s SYM -l N --margin cross|isolated` (non-interactive, shows a confirmation).
+CLI 0.5.1+: `-s SYM -l N --margin cross|isolated` (non-interactive, shows a confirmation).
 CLI 0.4.7: `-s SYM -l N` runs without prompts and **always uses cross margin**, with no CLI
 confirmation; for isolated margin, run `-s SYM` with `pty: true` and answer the prompts.
 Confirm with the user first either way (see `perps-manage.md`).
@@ -158,7 +158,7 @@ This one is intentionally interactive. The correct agent behavior:
 | `deposit` | no subcommand / no `-a` | explicit subcommand + flags | No |
 | `perps order` | any of `-S`/`-s`/`-z` missing | provide all three | No |
 | `perps close` | no target | `--all` or `--symbol SYM` | No |
-| `perps leverage` | `-s`/`-l` missing | `-s SYM -l N` (+ `--margin` on newer CLIs) | Isolated on 0.4.7: **Yes** |
+| `perps leverage` | `-s`/`-l` missing | `-s SYM -l N` (+ `--margin` on CLI 0.5.1+) | Isolated on 0.4.7: **Yes** |
 | `limit-order create` | always | **no fix — must use pty** | **Yes** |
 | `perps autopilot` | always | **no fix — must use pty** | **Yes** |
 | `premium` | no subcommand | use specific subcommand | No |

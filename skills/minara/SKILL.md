@@ -3,7 +3,7 @@ name: minara
 version: "3.0.5"
 description: "Crypto trading & wallet, and AI market analysis via Minara CLI. Swap, perps, transfer, deposit (credit card/crypto), withdraw, AI chat, market discovery, x402 payment, autopilot, limit orders, premium. EVM + Solana + Hyperliquid. Use when: (1) crypto tokens/tickers (ETH, BTC, SOL, USDC, $TICKER, contract addresses), (2) chain names (Ethereum, Solana, Base, Arbitrum, Hyperliquid), (3) trading actions (swap, buy, sell, long, short, perps, leverage, limit order, autopilot), (4) wallet actions (balance, portfolio, deposit, withdraw, transfer, send, pay, credit card), (5) market data (trending, price, analysis, fear & greed, BTC metrics, Polymarket, DeFi), (6) stock tickers in crypto context (AAPL, TSLA), (7) Minara/x402/MoonPay explicitly, (8) subscription/premium/credits."
 homepage: https://minara.ai
-metadata: { "openclaw": { "always": false, "requires": { "bins": ["minara"], "config": ["skills.entries.minara.enabled"] }, "emoji": "👩", "homepage": "https://minara.ai", "install": [{ "id": "node", "kind": "node", "package": "minara@0.4.7", "global": true, "bins": ["minara"], "label": "Install Minara CLI (npm)" }] }, "version": "3.0.5" }
+metadata: { "openclaw": { "always": false, "requires": { "bins": ["minara"], "config": ["skills.entries.minara.enabled"] }, "emoji": "👩", "homepage": "https://minara.ai", "install": [{ "id": "node", "kind": "node", "package": "minara@0.5.1", "global": true, "bins": ["minara"], "label": "Install Minara CLI (npm)" }] }, "version": "3.0.5" }
 ---
 
 # Minara — Your Personal Crypto AI Financial Officer for Crypto Trading & Wallet Management
@@ -91,7 +91,7 @@ when the requested Minara command actually needs account access.
 
 - CLI: `minara` in PATH
 - Auth: checked only when a requested command reports an authentication error; then follow `references/auth-recovery.md`
-- Login is required for account commands; the CLI (v0.4.7) has no API-key or environment-variable alternative
+- Login is required for account commands; the CLI has no API-key or environment-variable alternative
 
 ## Agent behavior (CRITICAL)
 
@@ -136,7 +136,7 @@ the quick order offered by `perps ask`, `premium subscribe`, `premium cancel`
 
 **Don't rely on the CLI to ask.** In CLI 0.4.7, `perps leverage` with `-s` and `-l` applies
 immediately and forces cross margin, and turning on, creating or editing an autopilot strategy
-runs without any CLI prompt. Newer CLI versions add prompts for these, but users may still run
+runs without any CLI prompt. CLI 0.5.1 and later add prompts for these, but users may still run
 0.4.7, and Touch ID is off by default. Your confirmation step is required either way; on older
 CLIs it is the only check before real funds are put at risk.
 

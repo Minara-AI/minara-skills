@@ -12,7 +12,7 @@
 |---------|----------------------|----------------|
 | `perps close` | `--all` or `--symbol SYM` | `perps close` (no flags) |
 | `perps cancel` | First run `perps positions` to identify the order, then use picker with pty | `perps cancel` blindly |
-| `perps leverage` | `-s SYM -l N` plus `--margin` on newer CLIs — see section below | — |
+| `perps leverage` | `-s SYM -l N` plus `--margin` on CLI 0.5.1+ — see section below | — |
 
 **Anti-loop rules:**
 1. If a command hangs (no new output for 15 seconds) on an interactive prompt, **STOP — do NOT retry**. Kill the process and report to the user.
@@ -103,11 +103,11 @@ This command **always** uses an interactive picker. To avoid hanging:
 
 ## `minara perps leverage`
 
-**Options:** `-s, --symbol <TOKEN>`, `-l, --leverage <VALUE>`, `-w, --wallet <name>`; newer CLIs
-also have `-m, --margin <cross|isolated>` and `-y` (agents never pass `-y`).
+**Options:** `-s, --symbol <TOKEN>`, `-l, --leverage <VALUE>`, `-w, --wallet <name>`; CLI 0.5.1+
+also has `-m, --margin <cross|isolated>` and `-y` (agents never pass `-y`).
 
 ⚠ **CLI 0.4.7 shows no confirmation and no Touch ID for this command**, and `-s` + `-l` applies at
-once with cross margin. Newer CLIs show a transaction confirmation. Either way, your confirmation
+once with cross margin. CLI 0.5.1+ shows a transaction confirmation. Either way, your confirmation
 comes first.
 
 Run `minara perps leverage --help` once to see whether `--margin` is available:

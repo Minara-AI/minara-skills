@@ -52,7 +52,7 @@ Performance (last 7d):
 
 Turning a strategy ON lets the AI open and close real positions with that wallet's funds. CLI
 0.4.7 does **not** ask for confirmation when a strategy is turned on, created, or has its symbols
-or config updated (only turning it off is confirmed); newer CLIs ask for all of them. Treat every
+or config updated (only turning it off is confirmed); CLI 0.5.1 and later ask for all of them. Treat every
 change as fund-moving either way:
 
 1. Before opening the dashboard, get from the user exactly what to do: wallet, strategy, action,

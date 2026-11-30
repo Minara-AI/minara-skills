@@ -54,7 +54,7 @@ Interactive: plan → payment method (Stripe / crypto USDC) → confirm → brow
 
 **Before running:** confirm the plan, billing period, price (from `minara premium plans`) and
 payment method with the user, and stop until they reply. Then answer each prompt with exactly the
-approved values. The CLI's `Proceed to checkout? (Y/n)` prompt defaults to yes, so never just press Enter: type `y` only after checking the plan and price it shows match the approved ones.
+approved values. In CLI 0.4.7 the `Proceed to checkout?` prompt defaults to yes (0.5.1 defaults to no), so never just press Enter: type `y` only after checking the plan and price it shows match the approved ones.
 
 If crypto checkout prints an address and amount to send, do not send anything as part of this
 command. Paying it is a separate `minara transfer` that needs its own confirmation.
