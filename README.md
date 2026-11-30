@@ -6,7 +6,7 @@
 
 <div align="center">
 
-[![version](https://img.shields.io/github/v/release/Minara-AI/skills)](https://github.com/Minara-AI/skills/releases)
+[![version](https://img.shields.io/github/v/release/Minara-AI/minara-skills)](https://github.com/Minara-AI/minara-skills/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Benchmark](https://img.shields.io/badge/benchmark-88%2F100-brightgreen)](https://github.com/Minara-AI/crypto-skill-benchmark)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-compatible-blueviolet)](https://claude.com/claude-code)
@@ -75,7 +75,7 @@ Ethereum, Base, Arbitrum, Optimism, Polygon, Avalanche, Solana, BSC, Berachain, 
 **One-click (recommended):** Send this prompt to your Claude Code agent:
 
 ```
-Run "curl -fsSL https://raw.githubusercontent.com/Minara-AI/skills/main/scripts/claudecode-minara-skill-setup.sh | bash" to install Minara CLI, Minara Skills and set following config. Follow the login URL when prompted.
+Run "curl -fsSL https://raw.githubusercontent.com/Minara-AI/minara-skills/main/scripts/claudecode-minara-skill-setup.sh | bash" to install Minara CLI, Minara Skills and set following config. Follow the login URL when prompted.
 ```
 
 This installs the Minara CLI, copies skill files to `~/.claude/skills/minara` and starts the login flow.
@@ -84,7 +84,7 @@ This installs the Minara CLI, copies skill files to `~/.claude/skills/minara` an
 
 ```bash
 npm install -g minara@latest
-git clone https://github.com/Minara-AI/skills.git /tmp/minara-skills
+git clone https://github.com/Minara-AI/minara-skills.git /tmp/minara-skills
 cp -r /tmp/minara-skills/skills/minara ~/.claude/skills/minara
 ```
 
@@ -95,7 +95,7 @@ cp -r /tmp/minara-skills/skills/minara ~/.claude/skills/minara
 **One-click (recommended):** Send this prompt to your OpenClaw agent:
 
 ```
-Run "curl -fsSL https://raw.githubusercontent.com/Minara-AI/skills/main/scripts/openclaw-minara-skill-setup.sh | bash" to install Minara CLI, Minara Skills and set following config. Follow the login URL when prompted.
+Run "curl -fsSL https://raw.githubusercontent.com/Minara-AI/minara-skills/main/scripts/openclaw-minara-skill-setup.sh | bash" to install Minara CLI, Minara Skills and set following config. Follow the login URL when prompted.
 ```
 
 This installs the CLI, copies skill files to `~/.openclaw/skills/minara`, registers the skill in `openclaw.json`, starts login.
@@ -109,7 +109,7 @@ clawhub install lowesyang/minara
 **Manual:**
 
 ```bash
-git clone --branch main https://github.com/Minara-AI/skills.git /tmp/minara-skills
+git clone --branch main https://github.com/Minara-AI/minara-skills.git /tmp/minara-skills
 cp -r /tmp/minara-skills/skills/minara ~/.openclaw/workspace/skills/minara
 
 or
@@ -139,7 +139,7 @@ Add to `~/.openclaw/openclaw.json`:
 **One-click (recommended):** Send this prompt to your Hermes agent:
 
 ```
-Run "curl -fsSL https://raw.githubusercontent.com/Minara-AI/skills/main/scripts/hermes-minara-skill-setup.sh | bash" to install Minara CLI, Minara Skills and set following config. Follow the login URL when prompted.
+Run "curl -fsSL https://raw.githubusercontent.com/Minara-AI/minara-skills/main/scripts/hermes-minara-skill-setup.sh | bash" to install Minara CLI, Minara Skills and set following config. Follow the login URL when prompted.
 ```
 
 This installs the Minara CLI, copies skill files to `~/.hermes/skills/minara` and starts the login flow.
@@ -148,7 +148,7 @@ This installs the Minara CLI, copies skill files to `~/.hermes/skills/minara` an
 
 ```bash
 npm install -g minara@latest
-git clone https://github.com/Minara-AI/skills.git /tmp/minara-skills
+git clone https://github.com/Minara-AI/minara-skills.git /tmp/minara-skills
 cp -r /tmp/minara-skills/skills/minara ~/.hermes/skills/minara
 ```
 
@@ -215,13 +215,14 @@ See [examples.md](skills/minara/references/examples.md) for full CLI examples.
 | `scripts/openclaw-minara-skill-setup.sh`     | One-click installer for OpenClaw: installs CLI, copies skill, registers in `openclaw.json`, runs login |
 | `scripts/hermes-minara-skill-setup.sh`       | One-click installer for Hermes: installs CLI, copies skill, runs login                                |
 | `skills/minara/scripts/version-check.sh`     | Session-level version detector — outputs `UP_TO_DATE`, `SNOOZED`, or `UPGRADE cli:X→Y [skill:X→Y]`     |
+| `scripts/pin-skill-release.sh`               | Pins the setup scripts to a published release tag (`v3.0.5`), or checks the pin with `--check` (runs in CI) |
 | `scripts/gen-star-history.py`                | Regenerates `assets/star-history.svg` from live stargazer data (needs `gh` authed). Run, then commit.  |
 
-All setup scripts are idempotent and support the same three-tier skill download fallback: ClawHub → GitHub → clawhub CLI.
+All setup scripts are idempotent. Each one installs the skill release pinned in the script (`MINARA_SKILL_VERSION`) from this repository's Git tag, trying the tag archive first and then `git clone` of the tag. Before anything is installed, the downloaded files are hashed and compared with the pinned SHA-256 (`MINARA_SKILL_SHA256`). If no download matches, the script stops and leaves the existing installation unchanged.
 
 ## Security
 
-This repo contains documentation files and setup scripts. No binaries or long-running services. The setup scripts install the [Minara CLI](https://www.npmjs.com/package/minara) from npm and copy skill files into the skills directory. Credentials are handled by the CLI's official login flow; this repo does not collect or store secrets.
+This repo contains documentation files and setup scripts. No binaries or long-running services. The setup scripts install the [Minara CLI](https://www.npmjs.com/package/minara) from npm and copy skill files into the skills directory only after verifying them against the SHA-256 pinned in the script. Credentials are handled by the CLI's official login flow; this repo does not collect or store secrets.
 
 ## Links
 
@@ -238,6 +239,6 @@ MIT
 
 ## Star History
 
-<a href="https://www.star-history.com/#Minara-AI/skills&Date">
+<a href="https://www.star-history.com/#Minara-AI/minara-skills&Date">
   <img alt="Star History Chart" src="assets/star-history.svg" width="100%">
 </a>

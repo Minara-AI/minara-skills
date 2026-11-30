@@ -3,8 +3,12 @@
 # Usage: curl -fsSL <SCRIPT_URL> | bash
 set -euo pipefail
 
-MINARA_SKILL_REPO="${MINARA_SKILL_REPO:-https://github.com/Minara-AI/skills.git}"
-CLAWHUB_SKILL_URL="${CLAWHUB_SKILL_URL:-https://clawhub.ai/lowesyang/minara}"
+# Skill release to install. A download is used only if its files hash to
+# MINARA_SKILL_SHA256. Both values are written by scripts/pin-skill-release.sh
+# after a release is published; do not edit them by hand.
+MINARA_SKILL_VERSION="3.0.4"
+MINARA_SKILL_SHA256="940a096a3e51d276f43a5dbd2ebc255254705a6c0101780310e12eb8d07d7cac"
+MINARA_SKILL_GITHUB="Minara-AI/minara-skills"
 OPENCLAW_DEFAULT_CONFIG_PATH="$HOME/.openclaw/openclaw.json"
 CONFIG_PATH="${OPENCLAW_CONFIG_PATH:-$OPENCLAW_DEFAULT_CONFIG_PATH}"
 SKILLS_DIR="${OPENCLAW_SKILLS_DIR:-$HOME/.openclaw/skills}"
@@ -51,7 +55,9 @@ MEMORY_BLOCK='## Finance & Trading
 # ---------------------------------------------------------------------------
 _semver_lt() {
   local IFS=.
-  local i a=($1) b=($2)
+  local i a b
+  read -r -a a <<< "$1"
+  read -r -a b <<< "$2"
   for ((i = 0; i < 3; i++)); do
     local av="${a[i]:-0}" bv="${b[i]:-0}"
     av="${av%%[^0-9]*}"; bv="${bv%%[^0-9]*}"
@@ -68,53 +74,106 @@ _npm_latest_version() {
   npm view minara version 2>/dev/null || echo ""
 }
 
-# ---------------------------------------------------------------------------
-# Helper: download skill from ClawHub or GitHub into $TMP_DIR/minara-skill
-# ---------------------------------------------------------------------------
-_download_skill_clawhub() {
-  if curl -fsSL "$CLAWHUB_SKILL_URL/archive/main.tar.gz" -o "$TMP_DIR/clawhub-minara.tar.gz" 2>/dev/null; then
-    mkdir -p "$TMP_DIR/clawhub-extract"
-    if tar -xzf "$TMP_DIR/clawhub-minara.tar.gz" -C "$TMP_DIR/clawhub-extract" --strip-components=1 2>/dev/null; then
-      local skill_src
-      skill_src=$(find "$TMP_DIR/clawhub-extract" -name "SKILL.md" -path "*/minara/*" -print -quit 2>/dev/null)
-      if [[ -n "$skill_src" ]]; then
-        cp -r "$(dirname "$skill_src")" "$TMP_DIR/minara-skill"
-        return 0
-      fi
-    fi
+# >>> skill-integrity (keep identical in every setup script; checked by --check)
+# SHA-256 of stdin, as lowercase hex.
+_sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 | awk '{print $1}'
+  else
+    echo "Error: sha256sum or shasum is required to verify the skill download." >&2
+    return 1
   fi
+}
+
+# Content hash of a skill directory: SHA-256 over "<file sha256>  <relative path>"
+# lines for every file, sorted by path. Archive format, timestamps and the
+# download source do not affect it. Fails if the tree holds anything other than
+# regular files and directories (for example a symlink).
+_skill_tree_digest() {
+  local dir="$1" listing
+  [[ -d "$dir" ]] || return 1
+  if [[ -n "$(find "$dir" ! -type f ! -type d -print -quit)" ]]; then
+    echo "Error: $dir contains a symlink or special file." >&2
+    return 1
+  fi
+  listing="$(
+    set -o pipefail
+    cd "$dir" || exit 1
+    find . -type f -print | LC_ALL=C sort | while IFS= read -r f; do
+      h="$(_sha256 < "$f")" || exit 1
+      [[ -n "$h" ]] || exit 1
+      printf '%s  %s\n' "$h" "${f#./}"
+    done
+  )" || return 1
+  [[ -n "$listing" ]] || return 1
+  printf '%s\n' "$listing" | _sha256
+}
+# <<< skill-integrity
+
+# ---------------------------------------------------------------------------
+# Helper: download the pinned skill release into $TMP_DIR/minara-skill
+# ---------------------------------------------------------------------------
+_download_skill_archive() {
+  local url="https://github.com/${MINARA_SKILL_GITHUB}/archive/refs/tags/v${MINARA_SKILL_VERSION}.tar.gz"
+  rm -rf "$TMP_DIR/archive-extract"
+  mkdir -p "$TMP_DIR/archive-extract"
+  curl -fsSL --proto '=https' "$url" -o "$TMP_DIR/skill-release.tar.gz" || return 1
+  tar -xzf "$TMP_DIR/skill-release.tar.gz" -C "$TMP_DIR/archive-extract" --strip-components=1 || return 1
+  [[ -d "$TMP_DIR/archive-extract/skills/minara" ]] || return 1
+  cp -R "$TMP_DIR/archive-extract/skills/minara" "$TMP_DIR/minara-skill"
+}
+
+_download_skill_git() {
+  command -v git >/dev/null 2>&1 || return 1
+  rm -rf "$TMP_DIR/git-checkout"
+  git clone --quiet --depth 1 --branch "v${MINARA_SKILL_VERSION}" \
+    "https://github.com/${MINARA_SKILL_GITHUB}.git" "$TMP_DIR/git-checkout" || return 1
+  [[ -d "$TMP_DIR/git-checkout/skills/minara" ]] || return 1
+  cp -R "$TMP_DIR/git-checkout/skills/minara" "$TMP_DIR/minara-skill"
+}
+
+# Download the pinned release and keep it only if its content hash matches the
+# pin. Prints where it came from. Fails, installing nothing, if no source
+# yields a matching copy.
+_download_verified_skill() {
+  local source digest
+  for source in archive git; do
+    rm -rf "$TMP_DIR/minara-skill"
+    if ! "_download_skill_$source" 2>/dev/null; then
+      echo "    Could not download v$MINARA_SKILL_VERSION via $source." >&2
+      continue
+    fi
+    digest="$(_skill_tree_digest "$TMP_DIR/minara-skill" || true)"
+    if [[ "$digest" == "$MINARA_SKILL_SHA256" ]]; then
+      echo "GitHub release v$MINARA_SKILL_VERSION ($source)"
+      return 0
+    fi
+    echo "    Integrity check failed for the $source download (got ${digest:-no digest}); discarded." >&2
+    rm -rf "$TMP_DIR/minara-skill"
+  done
   return 1
 }
 
-_download_skill_github() {
-  git clone --depth 1 "$MINARA_SKILL_REPO" "$TMP_DIR/minara-repo" 2>/dev/null || return 1
-  if [[ -d "$TMP_DIR/minara-repo/skills/minara" ]]; then
-    cp -r "$TMP_DIR/minara-repo/skills/minara" "$TMP_DIR/minara-skill"
-    return 0
+# Replace the installed skill directory with the verified download, so no
+# files from an older or modified copy are left behind.
+_install_verified_skill() {
+  local target="$SKILLS_DIR/minara"
+  local staging="$SKILLS_DIR/.minara-install.$$"
+  local previous="$SKILLS_DIR/.minara-previous.$$"
+  rm -rf "$staging" "$previous"
+  cp -R "$TMP_DIR/minara-skill" "$staging"
+  if [[ -e "$target" ]]; then
+    mv "$target" "$previous"
   fi
-  return 1
-}
-
-_download_skill() {
-  rm -rf "$TMP_DIR/minara-skill"
-  if _download_skill_clawhub; then
-    echo "ClawHub"
-    return 0
-  fi
-  if _download_skill_github; then
-    echo "GitHub"
-    return 0
-  fi
-  if command -v clawhub &>/dev/null; then
-    if clawhub install lowesyang/minara --dir "$TMP_DIR/clawhub-cli-out" 2>/dev/null; then
-      if [[ -d "$TMP_DIR/clawhub-cli-out/minara" ]]; then
-        cp -r "$TMP_DIR/clawhub-cli-out/minara" "$TMP_DIR/minara-skill"
-        echo "clawhub CLI"
-        return 0
-      fi
+  if ! mv "$staging" "$target"; then
+    if [[ -e "$previous" ]]; then
+      mv "$previous" "$target"
     fi
+    return 1
   fi
-  return 1
+  rm -rf "$previous"
 }
 
 # ---------------------------------------------------------------------------
@@ -245,6 +304,11 @@ if ! command -v node &>/dev/null || ! command -v npm &>/dev/null; then
   exit 1
 fi
 
+if ! command -v sha256sum &>/dev/null && ! command -v shasum &>/dev/null; then
+  echo "Error: sha256sum or shasum is required to verify the skill download." >&2
+  exit 1
+fi
+
 # ---------------------------------------------------------------------------
 # Step 1: Install or update Minara CLI
 # ---------------------------------------------------------------------------
@@ -275,42 +339,46 @@ echo ""
 echo "==> [2/4] Minara skill..."
 mkdir -p "$SKILLS_DIR"
 
-SKILL_ACTION="none"
+SKILL_ACTION=""
+SKILL_TARGET="$SKILLS_DIR/minara"
 
-if [[ -d "$SKILLS_DIR/minara" && -f "$SKILLS_DIR/minara/SKILL.md" ]]; then
-  LOCAL_SKILL_VER=$(_skill_version "$SKILLS_DIR/minara")
+if [[ -f "$SKILL_TARGET/SKILL.md" ]]; then
+  LOCAL_SKILL_VER=$(_skill_version "$SKILL_TARGET")
   LOCAL_SKILL_VER="${LOCAL_SKILL_VER#v}"
+  LOCAL_SKILL_DIGEST=$(_skill_tree_digest "$SKILL_TARGET" 2>/dev/null || true)
   echo "    Existing skill found (v$LOCAL_SKILL_VER)"
-
-  DOWNLOAD_SRC=$(_download_skill) || true
-  if [[ -d "$TMP_DIR/minara-skill" ]]; then
-    REMOTE_SKILL_VER=$(_skill_version "$TMP_DIR/minara-skill")
-    REMOTE_SKILL_VER="${REMOTE_SKILL_VER#v}"
-    if _semver_lt "$LOCAL_SKILL_VER" "$REMOTE_SKILL_VER"; then
-      cp -r "$TMP_DIR/minara-skill/." "$SKILLS_DIR/minara/"
-      echo "    Updated skill: v$LOCAL_SKILL_VER → v$REMOTE_SKILL_VER ($DOWNLOAD_SRC)"
-      SKILL_ACTION="updated"
-    else
-      echo "    Skill already up to date"
-      SKILL_ACTION="current"
-    fi
-  else
-    echo "    Could not check for updates (download failed), keeping existing"
+  if [[ "$LOCAL_SKILL_DIGEST" == "$MINARA_SKILL_SHA256" ]]; then
+    echo "    Skill already up to date (matches release v$MINARA_SKILL_VERSION)"
     SKILL_ACTION="current"
+  elif _semver_lt "$MINARA_SKILL_VERSION" "$LOCAL_SKILL_VER"; then
+    echo "    Installed skill is newer than release v$MINARA_SKILL_VERSION; leaving it unchanged"
+    SKILL_ACTION="current"
+  elif [[ "$LOCAL_SKILL_VER" == "$MINARA_SKILL_VERSION" ]]; then
+    echo "    Installed files differ from release v$MINARA_SKILL_VERSION; reinstalling"
   fi
 else
-  echo "    No existing skill found, installing..."
-  DOWNLOAD_SRC=$(_download_skill) || {
-    echo "Error: Failed to install Minara skill from all sources" >&2
+  echo "    No existing skill found, installing v$MINARA_SKILL_VERSION..."
+fi
+
+if [[ -z "$SKILL_ACTION" ]]; then
+  DOWNLOAD_SRC=$(_download_verified_skill) || {
+    echo "Error: could not get a verified copy of skill v$MINARA_SKILL_VERSION." >&2
+    echo "       Nothing was installed or changed. Check access to github.com and retry." >&2
     exit 1
   }
-  if [[ -d "$TMP_DIR/minara-skill" ]]; then
-    cp -r "$TMP_DIR/minara-skill" "$SKILLS_DIR/minara"
-    echo "    Installed from $DOWNLOAD_SRC"
-    SKILL_ACTION="installed"
+  if [[ -f "$SKILL_TARGET/SKILL.md" ]]; then
+    SKILL_ACTION="updated"
   else
-    echo "Error: Failed to install Minara skill from all sources" >&2
+    SKILL_ACTION="installed"
+  fi
+  _install_verified_skill || {
+    echo "Error: could not write $SKILL_TARGET" >&2
     exit 1
+  }
+  if [[ "$SKILL_ACTION" == "updated" ]]; then
+    echo "    Updated skill: v$LOCAL_SKILL_VER → v$MINARA_SKILL_VERSION from $DOWNLOAD_SRC"
+  else
+    echo "    Installed v$MINARA_SKILL_VERSION from $DOWNLOAD_SRC"
   fi
 fi
 
