@@ -55,8 +55,6 @@ _version_or_empty() {
 }
 CLI_LOCAL=$(minara --version 2>/dev/null | tr -d 'v[:space:]' || echo "0.0.0")
 CLI_LOCAL=$(_version_or_empty "$CLI_LOCAL"); CLI_LOCAL="${CLI_LOCAL:-0.0.0}"
-CLI_REMOTE=$(npm view minara version 2>/dev/null | tr -d '[:space:]' || echo "")
-CLI_REMOTE=$(_version_or_empty "$CLI_REMOTE")
 
 # Resolve SKILL_DIR: explicit env > the skill this script belongs to > known install paths
 if [ -z "${SKILL_DIR:-}" ]; then
@@ -75,10 +73,13 @@ if [ -z "${SKILL_DIR:-}" ]; then
 fi
 SKILL_LOCAL=$(grep -m1 '^version:' "$SKILL_DIR/SKILL.md" 2>/dev/null | sed 's/^version:[[:space:]]*["'"'"']*\([^"'"'"']*\).*/\1/' || echo "0.0.0")
 SKILL_LOCAL=$(_version_or_empty "$SKILL_LOCAL"); SKILL_LOCAL="${SKILL_LOCAL:-0.0.0}"
-# The skill version the official installers deliver (pinned and hash-verified),
-# so "upgrade available" always means the installer can actually provide it.
-SKILL_REMOTE=$(curl -fsSL -m 5 "https://raw.githubusercontent.com/Minara-AI/minara-skills/main/scripts/claudecode-minara-skill-setup.sh" 2>/dev/null \
-  | sed -n 's/^MINARA_SKILL_VERSION="\([0-9.]*\)"$/\1/p' | head -n 1 || echo "")
+# The CLI and skill versions the official installers deliver (both pinned; the
+# skill is hash-verified), so "upgrade available" always means the installer can
+# actually provide it. A new npm release alone does not trigger an upgrade prompt.
+INSTALLER=$(curl -fsSL -m 5 "https://raw.githubusercontent.com/Minara-AI/minara-skills/main/scripts/claudecode-minara-skill-setup.sh" 2>/dev/null || echo "")
+CLI_REMOTE=$(printf '%s\n' "$INSTALLER" | sed -n 's/^MINARA_CLI_VERSION="\([0-9.]*\)"$/\1/p' | head -n 1)
+CLI_REMOTE=$(_version_or_empty "$CLI_REMOTE")
+SKILL_REMOTE=$(printf '%s\n' "$INSTALLER" | sed -n 's/^MINARA_SKILL_VERSION="\([0-9.]*\)"$/\1/p' | head -n 1)
 SKILL_REMOTE=$(_version_or_empty "$SKILL_REMOTE")
 
 # 5. Build result (only flag upgrade when local < remote)

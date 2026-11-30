@@ -3,7 +3,7 @@ name: minara
 version: "3.0.5"
 description: "Crypto trading & wallet, and AI market analysis via Minara CLI. Swap, perps, transfer, deposit (credit card/crypto), withdraw, AI chat, market discovery, x402 payment, autopilot, limit orders, premium. EVM + Solana + Hyperliquid. Use when: (1) crypto tokens/tickers (ETH, BTC, SOL, USDC, $TICKER, contract addresses), (2) chain names (Ethereum, Solana, Base, Arbitrum, Hyperliquid), (3) trading actions (swap, buy, sell, long, short, perps, leverage, limit order, autopilot), (4) wallet actions (balance, portfolio, deposit, withdraw, transfer, send, pay, credit card), (5) market data (trending, price, analysis, fear & greed, BTC metrics, Polymarket, DeFi), (6) stock tickers in crypto context (AAPL, TSLA), (7) Minara/x402/MoonPay explicitly, (8) subscription/premium/credits."
 homepage: https://minara.ai
-metadata: { "openclaw": { "always": false, "requires": { "bins": ["minara"], "config": ["skills.entries.minara.enabled"] }, "emoji": "👩", "homepage": "https://minara.ai", "install": [{ "id": "node", "kind": "node", "package": "minara@latest", "global": true, "bins": ["minara"], "label": "Install Minara CLI (npm)" }] }, "version": "3.0.5" }
+metadata: { "openclaw": { "always": false, "requires": { "bins": ["minara"], "config": ["skills.entries.minara.enabled"] }, "emoji": "👩", "homepage": "https://minara.ai", "install": [{ "id": "node", "kind": "node", "package": "minara@0.4.7", "global": true, "bins": ["minara"], "label": "Install Minara CLI (npm)" }] }, "version": "3.0.5" }
 ---
 
 # Minara — Your Personal Crypto AI Financial Officer for Crypto Trading & Wallet Management
@@ -28,25 +28,26 @@ bash {baseDir}/scripts/version-check.sh
 
 Handle each response:
 
-| Choice | CLI (`cli:` in output) | Skill (`skill:` in output) |
-|--------|------------------------|---------------------------|
-| **A) Update now** | `npm install -g minara@latest` | run the official setup script for this host (below) |
-| **B) Skip** | do nothing | do nothing |
-| **C) Snooze 1 week** | `echo "$(( $(date +%s) + 604800 ))" > ~/.minara/.update-snooze` | same |
+| Choice | Action |
+|--------|--------|
+| **A) Update now** | run the official setup script for this host (below); it updates both the CLI and the skill |
+| **B) Skip** | do nothing |
+| **C) Snooze 1 week** | `echo "$(( $(date +%s) + 604800 ))" > ~/.minara/.update-snooze` |
 
-**Skill update = official setup script only.** The script installs the pinned release and
-checks every file against its SHA-256 before replacing anything. Pick the script by where this
-skill is installed (`{baseDir}`):
+**Updates = official setup script only.** The script installs the CLI version it pins (from npm,
+without running dependency install scripts) and the pinned skill release, checking every skill
+file against its SHA-256 before replacing anything. Pick the script by where this skill is
+installed (`{baseDir}`):
 
 | `{baseDir}` | Command |
 |-------------|---------|
 | `~/.claude/skills/minara` | `curl -fsSL https://raw.githubusercontent.com/Minara-AI/minara-skills/main/scripts/claudecode-minara-skill-setup.sh \| bash` |
 | `~/.openclaw/skills/minara` | `curl -fsSL https://raw.githubusercontent.com/Minara-AI/minara-skills/main/scripts/openclaw-minara-skill-setup.sh \| bash` |
 | `~/.hermes/skills/minara` | `curl -fsSL https://raw.githubusercontent.com/Minara-AI/minara-skills/main/scripts/hermes-minara-skill-setup.sh \| bash` |
-| anywhere else | do not update it yourself; tell the user to update it the way they installed it |
+| anywhere else | skill: do not update it yourself; tell the user to update it the way they installed it. CLI: `npm install -g --ignore-scripts minara@<version from the UPGRADE line>` |
 
-Never update the skill with `git pull`, by downloading files from another URL, or by editing
-files in `{baseDir}`. If the setup script reports an integrity failure, stop and show the user
+Never update with `npm install -g minara@latest`, `git pull`, files from another URL, or by
+editing files in `{baseDir}`. If the setup script reports an integrity failure, stop and show the user
 the message; do not retry from another source.
 
 After a successful upgrade, invalidate the cache so the next session re-detects correctly:

@@ -6,11 +6,17 @@
 # computes that hash from the git tag and writes both values into every setup
 # script, so the pin always comes from the tagged release itself.
 #
+# The scripts also pin the Minara CLI version installed from npm
+# (MINARA_CLI_VERSION), so a new npm release is not picked up unreviewed.
+#
 # Usage:
-#   scripts/pin-skill-release.sh v3.0.5    # pin all setup scripts to the v3.0.5 tag
-#   scripts/pin-skill-release.sh --check   # CI: verify the pins match their tag
+#   scripts/pin-skill-release.sh v3.0.5        # pin all setup scripts to the v3.0.5 tag
+#   scripts/pin-skill-release.sh --cli 0.4.8   # pin the CLI version (must be on npm)
+#   scripts/pin-skill-release.sh --check       # CI: verify all pins
 #
 # Run it after the release is published, then open a PR with the result.
+# The "Pin installers to new release" and "Pin Minara CLI version" workflows
+# do this from the GitHub web UI.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -125,10 +131,54 @@ _check() {
     failed=1
   fi
 
+  local cli published
+  cli="$(_pin_value MINARA_CLI_VERSION "${SETUP_SCRIPTS[0]}")"
+  for file in "${SETUP_SCRIPTS[@]}"; do
+    if [[ "$(_pin_value MINARA_CLI_VERSION "$file")" != "$cli" ]]; then
+      echo "FAIL: $file: MINARA_CLI_VERSION differs from ${SETUP_SCRIPTS[0]}" >&2
+      failed=1
+    fi
+  done
+  if [[ ! "$cli" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "FAIL: MINARA_CLI_VERSION '$cli' is not an exact version" >&2
+    failed=1
+  else
+    published="$(npm view "minara@$cli" version 2>/dev/null || true)"
+    if [[ "$published" != "$cli" ]]; then
+      echo "FAIL: minara@$cli is not published on npm" >&2
+      failed=1
+    fi
+  fi
+  if grep -n 'minara@latest' "${SETUP_SCRIPTS[@]}" >&2; then
+    echo "FAIL: unpinned minara@latest in a setup script (above)" >&2
+    failed=1
+  fi
+  if ! grep -q '"package": "minara@[0-9][0-9.]*"' skills/minara/SKILL.md; then
+    echo "FAIL: SKILL.md metadata must install an exact minara version, not @latest" >&2
+    failed=1
+  fi
+
   if [[ "$failed" -ne 0 ]]; then
     exit 1
   fi
-  echo "OK: setup scripts pin v$version ($digest)"
+  echo "OK: setup scripts pin skill v$version ($digest) and CLI $cli"
+}
+
+_pin_cli() {
+  local version="$1" file
+  if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Error: '$version' is not a CLI version like 0.4.8." >&2
+    exit 2
+  fi
+  if [[ "$(npm view "minara@$version" version 2>/dev/null || true)" != "$version" ]]; then
+    echo "Error: minara@$version is not published on npm." >&2
+    exit 1
+  fi
+  for file in "${SETUP_SCRIPTS[@]}"; do
+    sed -i.bak -e "s/^MINARA_CLI_VERSION=\".*\"\$/MINARA_CLI_VERSION=\"$version\"/" "$file"
+    rm -f "$file.bak"
+  done
+  echo "Pinned setup scripts to minara CLI $version"
 }
 
 _pin() {
@@ -162,9 +212,10 @@ _pin() {
 
 case "${1:-}" in
   --check) _check ;;
+  --cli) _pin_cli "${2:-}" ;;
   v[0-9]* | [0-9]*) _pin "$1" ;;
   *)
-    echo "Usage: $0 <release tag, e.g. v3.0.5> | --check" >&2
+    echo "Usage: $0 <release tag, e.g. v3.0.5> | --cli <version, e.g. 0.4.8> | --check" >&2
     exit 2
     ;;
 esac

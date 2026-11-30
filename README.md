@@ -106,6 +106,8 @@ This installs the CLI, copies skill files to `~/.openclaw/skills/minara`, regist
 clawhub install lowesyang/minara
 ```
 
+This installs ClawHub's copy directly. Unlike the one-click script, it is not checked against the release's SHA-256.
+
 **Manual:**
 
 ```bash
@@ -215,10 +217,10 @@ See [examples.md](skills/minara/references/examples.md) for full CLI examples.
 | `scripts/openclaw-minara-skill-setup.sh`     | One-click installer for OpenClaw: installs CLI, copies skill, registers in `openclaw.json`, runs login |
 | `scripts/hermes-minara-skill-setup.sh`       | One-click installer for Hermes: installs CLI, copies skill, runs login                                |
 | `skills/minara/scripts/version-check.sh`     | Session-level version detector — outputs `UP_TO_DATE`, `SNOOZED`, or `UPGRADE cli:X→Y [skill:X→Y]`     |
-| `scripts/pin-skill-release.sh`               | Pins the setup scripts to a published release tag (`v3.0.5`), or checks the pin with `--check` (runs in CI) |
+| `scripts/pin-skill-release.sh`               | Pins the setup scripts to a release tag (`v3.0.5`) or a CLI version (`--cli 0.4.8`); `--check` verifies all pins (runs in CI) |
 | `scripts/gen-star-history.py`                | Regenerates `assets/star-history.svg` from live stargazer data (needs `gh` authed). Run, then commit.  |
 
-All setup scripts are idempotent. Each one installs the skill release pinned in the script (`MINARA_SKILL_VERSION`) from this repository's Git tag, trying the tag archive first and then `git clone` of the tag. Before anything is installed, the downloaded files are hashed and compared with the pinned SHA-256 (`MINARA_SKILL_SHA256`). If no download matches, the script stops and leaves the existing installation unchanged.
+All setup scripts are idempotent. Each one installs the skill release pinned in the script (`MINARA_SKILL_VERSION`) from this repository's Git tag, trying the tag archive first and then `git clone` of the tag. Before anything is installed, the downloaded files are hashed and compared with the pinned SHA-256 (`MINARA_SKILL_SHA256`). If no download matches, the script stops and leaves the existing installation unchanged. The Minara CLI is installed at the exact version pinned in the script (`MINARA_CLI_VERSION`) with `npm install --ignore-scripts`.
 
 ## Security
 

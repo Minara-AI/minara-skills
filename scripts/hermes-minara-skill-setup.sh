@@ -9,6 +9,11 @@ set -euo pipefail
 MINARA_SKILL_VERSION="3.0.4"
 MINARA_SKILL_SHA256="940a096a3e51d276f43a5dbd2ebc255254705a6c0101780310e12eb8d07d7cac"
 MINARA_SKILL_GITHUB="Minara-AI/minara-skills"
+
+# Minara CLI version to install from npm. A published npm version can't be
+# changed, so a pin keeps a new, unreviewed release from being installed
+# automatically. Update with: scripts/pin-skill-release.sh --cli X.Y.Z
+MINARA_CLI_VERSION="0.4.7"
 SKILLS_DIR="$HOME/.hermes/skills"
 MEMORY_MD="$HOME/.hermes/memories/MEMORY.md"
 
@@ -70,10 +75,11 @@ _semver_lt() {
 }
 
 # ---------------------------------------------------------------------------
-# Helper: fetch latest minara CLI version from npm registry
+# Helper: install the pinned Minara CLI. --ignore-scripts stops install-time
+# scripts of the CLI's dependencies from running.
 # ---------------------------------------------------------------------------
-_npm_latest_version() {
-  npm view minara version 2>/dev/null || echo ""
+_install_cli() {
+  npm install -g --ignore-scripts "minara@${MINARA_CLI_VERSION}"
 }
 
 # >>> skill-integrity (keep identical in every setup script; checked by --check)
@@ -252,23 +258,20 @@ fi
 # ---------------------------------------------------------------------------
 # Step 1: Install or update Minara CLI
 # ---------------------------------------------------------------------------
-echo "==> [1/3] Minara CLI..."
+echo "==> [1/3] Minara CLI (v$MINARA_CLI_VERSION)..."
 if command -v minara &>/dev/null; then
   CURRENT_CLI_VER=$(minara --version 2>/dev/null || echo "0.0.0")
   CURRENT_CLI_VER="${CURRENT_CLI_VER#v}"
-  LATEST_CLI_VER=$(_npm_latest_version)
-  LATEST_CLI_VER="${LATEST_CLI_VER#v}"
-
-  if [[ -n "$LATEST_CLI_VER" ]] && _semver_lt "$CURRENT_CLI_VER" "$LATEST_CLI_VER"; then
-    echo "    Updating CLI: $CURRENT_CLI_VER → $LATEST_CLI_VER"
-    npm install -g minara@latest
-    echo "    Updated to $(minara --version 2>/dev/null || echo "$LATEST_CLI_VER")"
+  if _semver_lt "$CURRENT_CLI_VER" "$MINARA_CLI_VERSION"; then
+    echo "    Updating CLI: $CURRENT_CLI_VER → $MINARA_CLI_VERSION"
+    _install_cli
+    echo "    Updated to $(minara --version 2>/dev/null || echo "$MINARA_CLI_VERSION")"
   else
     echo "    Already up to date: $CURRENT_CLI_VER"
   fi
 else
-  echo "    Installing..."
-  npm install -g minara@latest
+  echo "    Installing v$MINARA_CLI_VERSION..."
+  _install_cli
   echo "    Installed: $(minara --version 2>/dev/null || echo 'done')"
 fi
 
