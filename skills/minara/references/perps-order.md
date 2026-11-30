@@ -27,7 +27,7 @@
 - `-r, --reduce-only` — reduce-only order
 - `-g, --grouping <na|normalTpsl|positionTpsl>` — TP/SL grouping (default: `na`)
 - `--tpsl <tp|sl>` — mark as take-profit or stop-loss (default: `tp`)
-- `-y, --yes` — skip confirmation
+- `-y, --yes` — skip confirmation; agents never pass this (see SKILL.md *Banned behaviors*)
 
 ### Non-interactive mode
 

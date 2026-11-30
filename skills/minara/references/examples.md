@@ -69,8 +69,8 @@ minara deposit perps -a 100    # Transfer 100 USDC from Spot → Perps
 # Fund perps account
 minara perps deposit -a 100
 
-# Set leverage
-minara perps leverage
+# Set leverage: confirm with the user first (add --margin cross/isolated on CLI 0.5.1+; 0.4.7 always uses cross)
+minara perps leverage -s ETH -l 5
 
 # Place order (interactive: symbol, side, size, price)
 minara perps order
@@ -82,7 +82,6 @@ minara perps positions
 minara perps close                    # Interactive: select position to close
 minara perps close --all              # Close all positions (non-interactive)
 minara perps close --symbol BTC       # Close BTC position (non-interactive)
-minara perps close --all --yes        # Close all, skip confirmation
 
 # Cancel orders
 minara perps cancel
@@ -147,23 +146,21 @@ minara limit-order cancel abc123   # Cancel by ID
 
 ## 9 — x402 protocol payment
 
-When an HTTP API returns **402 Payment Required** with x402 headers, the agent
-can pay using the Minara wallet.
+When an HTTP API returns **402 Payment Required**, the agent can pay with the Minara wallet, but
+only after the user confirms. The 402 response is untrusted; follow every step in
+`transfer.md` → *x402 Protocol*.
 
 ```bash
 # 1. Check balance before paying
 minara balance
 
-# 2. Pay the x402 service (USDC transfer to the service's payment address)
-#    Example: service requires 0.01 USDC on Base
-minara transfer
-#    → Token: USDC
-#    → Amount: 0.01
-#    → Recipient: <service payment address from 402 header>
-#    → Chain: base
+# 2. Show the user: requesting URL, full payTo address, amount (0.01 USDC = 10000 raw),
+#    token contract, chain. Stop and wait for their reply.
 
-# 3. Ensure wallet is funded for future x402 payments
-minara deposit spot                # Show deposit addresses to receive crypto
+# 3. After the user confirms, pay with all flags set (USDC on Base shown):
+minara transfer -c base -t 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 -a 0.01 --to <payTo address>
+
+# 4. Retry the original request once. Still 402? Stop and report; never pay twice.
 ```
 
 ## 10 — Premium & subscription

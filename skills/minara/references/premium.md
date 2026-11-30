@@ -8,8 +8,8 @@
 |--------|-----|------|
 | View plans | `minara premium plans` | read-only |
 | Subscription status | `minara premium status` | read-only |
-| Subscribe / change plan | `minara premium subscribe` | opens browser |
-| Cancel subscription | `minara premium cancel` | destructive |
+| Subscribe / change plan | `minara premium subscribe` | payment — confirm first |
+| Cancel subscription | `minara premium cancel` | destructive — confirm first |
 
 **Default (no subcommand):** interactive submenu.
 
@@ -52,6 +52,13 @@ Subscription Status:
 
 Interactive: plan → payment method (Stripe / crypto USDC) → confirm → browser checkout.
 
+**Before running:** confirm the plan, billing period, price (from `minara premium plans`) and
+payment method with the user, and stop until they reply. Then answer each prompt with exactly the
+approved values. In CLI 0.4.7 the `Proceed to checkout?` prompt defaults to yes (0.5.1 defaults to no), so never just press Enter: type `y` only after checking the plan and price it shows match the approved ones.
+
+If crypto checkout prints an address and amount to send, do not send anything as part of this
+command. Paying it is a separate `minara transfer` that needs its own confirmation.
+
 ```
 ? Select plan: Lite (Monthly) — $19/mo
 ? Payment method: Credit Card (Stripe)
@@ -63,9 +70,9 @@ Relay the checkout URL to user.
 
 ## `minara premium cancel`
 
-**Options:** `-y, --yes`
+**Options:** `-y, --yes` — agents never pass this (see SKILL.md *Banned behaviors*)
 
-Cancels at end of billing period (not immediate).
+Cancels at end of billing period (not immediate). Run only when the user asked to cancel in their own message, after confirming.
 
 ```
 ⚠ This will downgrade to Free at end of billing period.

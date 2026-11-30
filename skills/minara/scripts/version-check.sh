@@ -33,7 +33,9 @@ fi
 
 # 3. Semver compare: returns 0 if $1 < $2
 _semver_lt() {
-  local IFS=. i a=($1) b=($2)
+  local IFS=. i a b
+  read -r -a a <<< "$1"
+  read -r -a b <<< "$2"
   for ((i=0;i<3;i++)); do
     local av="${a[i]:-0}" bv="${b[i]:-0}"
     av="${av%%[^0-9]*}"; bv="${bv%%[^0-9]*}"
@@ -43,23 +45,42 @@ _semver_lt() {
   return 1
 }
 
-# 4. Gather versions
+# 4. Gather versions. Remote values are printed into the agent's context, so
+#    accept only plain version numbers (digits and dots).
+_version_or_empty() {
+  case "$1" in
+    "" | *[!0-9.]*) echo "" ;;
+    *) echo "$1" ;;
+  esac
+}
 CLI_LOCAL=$(minara --version 2>/dev/null | tr -d 'v[:space:]' || echo "0.0.0")
-CLI_REMOTE=$(npm view minara version 2>/dev/null | tr -d '[:space:]' || echo "")
+CLI_LOCAL=$(_version_or_empty "$CLI_LOCAL"); CLI_LOCAL="${CLI_LOCAL:-0.0.0}"
 
-# Resolve SKILL_DIR: explicit env > Claude Code > OpenClaw > script's own directory
+# Resolve SKILL_DIR: explicit env > the skill this script belongs to > known install paths
 if [ -z "${SKILL_DIR:-}" ]; then
-  if [ -f "$HOME/.claude/skills/minara/SKILL.md" ]; then
+  SCRIPT_SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+  if [ -f "$SCRIPT_SKILL_DIR/SKILL.md" ]; then
+    SKILL_DIR="$SCRIPT_SKILL_DIR"
+  elif [ -f "$HOME/.claude/skills/minara/SKILL.md" ]; then
     SKILL_DIR="$HOME/.claude/skills/minara"
   elif [ -f "$HOME/.openclaw/skills/minara/SKILL.md" ]; then
     SKILL_DIR="$HOME/.openclaw/skills/minara"
+  elif [ -f "$HOME/.hermes/skills/minara/SKILL.md" ]; then
+    SKILL_DIR="$HOME/.hermes/skills/minara"
   else
-    # Fall back to the directory containing this script (works when run in-place)
-    SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+    SKILL_DIR="$SCRIPT_SKILL_DIR"
   fi
 fi
 SKILL_LOCAL=$(grep -m1 '^version:' "$SKILL_DIR/SKILL.md" 2>/dev/null | sed 's/^version:[[:space:]]*["'"'"']*\([^"'"'"']*\).*/\1/' || echo "0.0.0")
-SKILL_REMOTE=$(curl -fsSL -m 5 "https://api.github.com/repos/Minara-AI/skills/releases/latest" 2>/dev/null | grep -o '"tag_name":[[:space:]]*"[^"]*"' | sed 's/.*"v\{0,1\}\([^"]*\)"/\1/' || echo "")
+SKILL_LOCAL=$(_version_or_empty "$SKILL_LOCAL"); SKILL_LOCAL="${SKILL_LOCAL:-0.0.0}"
+# The CLI and skill versions the official installers deliver (both pinned; the
+# skill is hash-verified), so "upgrade available" always means the installer can
+# actually provide it. A new npm release alone does not trigger an upgrade prompt.
+INSTALLER=$(curl -fsSL -m 5 "https://raw.githubusercontent.com/Minara-AI/minara-skills/main/scripts/claudecode-minara-skill-setup.sh" 2>/dev/null || echo "")
+CLI_REMOTE=$(printf '%s\n' "$INSTALLER" | sed -n 's/^MINARA_CLI_VERSION="\([0-9.]*\)"$/\1/p' | head -n 1)
+CLI_REMOTE=$(_version_or_empty "$CLI_REMOTE")
+SKILL_REMOTE=$(printf '%s\n' "$INSTALLER" | sed -n 's/^MINARA_SKILL_VERSION="\([0-9.]*\)"$/\1/p' | head -n 1)
+SKILL_REMOTE=$(_version_or_empty "$SKILL_REMOTE")
 
 # 5. Build result (only flag upgrade when local < remote)
 RESULT="UP_TO_DATE"

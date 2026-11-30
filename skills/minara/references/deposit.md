@@ -32,7 +32,7 @@ Spot Deposit Addresses:
 
 Transfer USDC from spot → perps, or show perps deposit address. **Min 5 USDC for transfer.** Also accessible via `minara perps deposit`.
 
-**Options:** `-a, --amount`, `--address`, `-y, --yes`
+**Options:** `-a, --amount`, `--address`, `-y, --yes` (agents never pass this (see SKILL.md *Banned behaviors*))
 
 Note: `-w, --wallet` is only available on `minara perps deposit`, not on `minara deposit perps`.
 

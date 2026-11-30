@@ -108,6 +108,16 @@ Steps the CLI will walk through in order:
 ### `minara perps autopilot` — interactive dashboard
 
 Always interactive. Use `pty: true`. No bypass available — this is an ongoing dashboard session, not a one-shot command.
+In CLI 0.4.7, turning a strategy on, creating one or editing one has **no CLI confirmation**. Confirm each change with the user first on every version (see `perps-autopilot.md`).
+
+---
+
+### `minara perps leverage` — margin mode
+
+CLI 0.5.1+: `-s SYM -l N --margin cross|isolated` (non-interactive, shows a confirmation).
+CLI 0.4.7: `-s SYM -l N` runs without prompts and **always uses cross margin**, with no CLI
+confirmation; for isolated margin, run `-s SYM` with `pty: true` and answer the prompts.
+Confirm with the user first either way (see `perps-manage.md`).
 
 ---
 
@@ -121,7 +131,8 @@ Always interactive. Use `pty: true`. No bypass available — this is an ongoing 
 
 ### `minara config` — settings menu
 
-Fully interactive settings menu. No CLI flags. Use `pty: true` if needed, or ask the user to run it directly.
+**Never run this as the agent.** It changes the Base URL, Touch ID and transaction confirmation.
+Tell the user to run `minara config` themselves.
 
 ---
 
@@ -147,8 +158,9 @@ This one is intentionally interactive. The correct agent behavior:
 | `deposit` | no subcommand / no `-a` | explicit subcommand + flags | No |
 | `perps order` | any of `-S`/`-s`/`-z` missing | provide all three | No |
 | `perps close` | no target | `--all` or `--symbol SYM` | No |
+| `perps leverage` | `-s`/`-l` missing | `-s SYM -l N` (+ `--margin` on CLI 0.5.1+) | Isolated on 0.4.7: **Yes** |
 | `limit-order create` | always | **no fix — must use pty** | **Yes** |
 | `perps autopilot` | always | **no fix — must use pty** | **Yes** |
 | `premium` | no subcommand | use specific subcommand | No |
-| `config` | always | ask user to run manually | Yes |
+| `config` | always | **user-only — never run as agent** | — |
 | `login --device` | always (expected) | relay URL/code to user | **Yes** |

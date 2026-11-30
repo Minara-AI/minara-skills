@@ -15,7 +15,7 @@
 | Withdraw USDC from perps | `minara perps withdraw -a AMT` | fund-moving |
 | Deposit/withdraw history | `minara perps fund-records` | read-only |
 
-All accept `-w, --wallet <name>` where applicable.
+All accept `-w, --wallet <name>` where applicable. Several commands below list `-y, --yes`; agents never pass this (see SKILL.md *Banned behaviors*).
 
 ## `minara perps wallets`
 

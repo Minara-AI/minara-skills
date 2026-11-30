@@ -1,0 +1,55 @@
+name: Pin Minara CLI version
+
+# Run from Actions → "Pin Minara CLI version" → Run workflow after a new
+# minara CLI is published to npm. Opens a PR that points the one-click setup
+# scripts at that exact version. Until the PR is merged, installers keep the
+# previous version.
+#
+# Requires: Settings → Actions → General → Workflow permissions →
+# "Allow GitHub Actions to create and approve pull requests".
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "minara CLI version on npm, e.g. 0.4.8"
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  pin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0 # tags are needed for --check
+
+      - name: Pin setup scripts to the CLI version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          bash scripts/pin-skill-release.sh --cli "$VERSION"
+          bash scripts/pin-skill-release.sh --check
+
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if git diff --quiet; then
+            echo "Setup scripts already pin minara CLI $VERSION; nothing to do."
+            exit 0
+          fi
+          branch="chore/pin-cli-$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "chore: pin minara CLI $VERSION in setup scripts"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "chore: pin minara CLI $VERSION in setup scripts" \
+            --body "Points the one-click setup scripts at minara CLI $VERSION from npm. Check the CLI release notes before merging; after merge, users are offered the update by the skill's version check."

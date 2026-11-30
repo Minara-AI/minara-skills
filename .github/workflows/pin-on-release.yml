@@ -1,0 +1,51 @@
+name: Pin installers to new release
+
+# When a release is published, open a PR that points the one-click setup
+# scripts at the new tag and its SHA-256. Until that PR is merged, installers
+# keep delivering the previous release.
+#
+# Requires: Settings → Actions → General → Workflow permissions →
+# "Allow GitHub Actions to create and approve pull requests".
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  pin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0 # tags are needed to compute the hash
+
+      - name: Pin setup scripts to the release tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          bash scripts/pin-skill-release.sh "$TAG"
+          bash scripts/pin-skill-release.sh --check
+
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if git diff --quiet; then
+            echo "Setup scripts already pin $TAG; nothing to do."
+            exit 0
+          fi
+          branch="chore/pin-$TAG"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "chore: pin setup scripts to $TAG"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "chore: pin setup scripts to $TAG" \
+            --body "Points the one-click setup scripts at release $TAG and the SHA-256 of its skill files, computed from the tag by \`scripts/pin-skill-release.sh\`. Merge this to make the installers deliver $TAG."

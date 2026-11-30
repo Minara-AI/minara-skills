@@ -22,7 +22,7 @@
 ## `minara limit-order create`
 
 Can be run interactively or with non-interactive flags. 
-Flags: `--chain <chain>`, `--side <side>`, `--token <symbol|address>`, `--condition <above|below>`, `--price <amount>`, `--amount <amount>`, `--expiry <hours>`, `-y, --yes` (skip confirmation).
+Flags: `--chain <chain>`, `--side <side>`, `--token <symbol|address>`, `--condition <above|below>`, `--price <amount>`, `--amount <amount>`, `--expiry <hours>`, `-y, --yes` (skip confirmation; agents never pass this (see SKILL.md *Banned behaviors*)).
 
 > **Note:** Even with non-interactive flags, Touch ID is still requested.
 

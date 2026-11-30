@@ -1,0 +1,27 @@
+name: Verify skill pin
+
+# The setup scripts install only the skill release pinned in them, verified by
+# SHA-256. This check fails if the pins disagree between scripts, the pinned tag
+# is missing, or the hash does not match the tagged skill files.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags are needed to recompute the pinned hash
+
+      - name: Check setup-script pins against the release tag
+        run: bash scripts/pin-skill-release.sh --check
+
+      - name: Lint shell scripts
+        run: shellcheck --severity=warning scripts/*.sh skills/minara/scripts/*.sh

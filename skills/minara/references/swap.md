@@ -23,7 +23,7 @@
 - `-t, --token <address|ticker>` — token contract address, ticker symbol, or `$TICKER`
 - `-c, --chain <chain>` — explicit blockchain selection (ethereum, base, solana, etc.)
 - `-a, --amount <amount>` — USD amount (buy) or token amount (sell); `all` to sell entire balance
-- `-y, --yes` — skip confirmation (⚠️ never use unless user explicitly requests)
+- `-y, --yes` — skip confirmation; ⚠️ agents never pass this (see SKILL.md *Banned behaviors*)
 - `--dry-run` — simulate without executing
 
 ### Token resolution
