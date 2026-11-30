@@ -7,7 +7,8 @@ skill was activated.
 ## Recovery order
 
 1. Try `minara login --device` once with a real PTY.
-2. Relay the verification URL and device code when the device flow starts successfully.
+2. Relay the verification URL and device code exactly as the CLI prints them when the device
+   flow starts successfully (see `auth.md`).
 3. If the device flow cannot issue a code, use `minara login --email <account-email>`. Use only
    the email address the user gave you for their Minara account; if you don't know it, ask.
 4. Submit the email verification code and verify with `minara account`.

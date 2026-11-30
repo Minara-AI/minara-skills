@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # One-click install & update: minara-cli + minara skill for OpenClaw
 # Usage: curl -fsSL <SCRIPT_URL> | bash
+#        curl -fsSL <SCRIPT_URL> | bash -s -- --uninstall      # remove it again
+#        MINARA_SKIP_AGENT_CONFIG=1 bash setup.sh             # don't edit agent instruction/memory files
 set -euo pipefail
 
 # Skill release to install. A download is used only if its files hash to
@@ -55,9 +57,144 @@ MEMORY_BLOCK='## Finance & Trading
 - Prefers live data from Minara over general knowledge for price queries
 - Always confirms before executing fund-moving operations'
 
-# Exact heading line of the block above. Only this line marks the managed
-# section, so user headings such as "### Minara notes" are never replaced.
-MINARA_HEADING="${AGENTS_BLOCK%%$'\n'*}"
+# >>> managed-section (keep identical in every setup script; checked by pin-skill-release.sh --check)
+# The setup scripts add a Minara section to the agent's own instruction or
+# memory file. These helpers only ever touch that section: it starts at the
+# block's exact heading and ends at MINARA_END_MARKER. A section written by an
+# older script (no marker) is recognised only if it matches the block line
+# for line. Anything else, including a section the user edited, is left alone.
+MINARA_END_MARKER='<!-- minara:end -->'
+
+_line_count() {
+  awk 'END { print NR }' "$1"
+}
+
+# Print "START END" of the managed section for BLOCK in FILE. Returns 1 when
+# the heading is not in the file, 2 when no occurrence of it is a section
+# these scripts wrote.
+_find_managed_section() {
+  local file="$1" block="$2" heading lines starts start rel
+  heading="${block%%$'\n'*}"
+  lines="$(printf '%s\n' "$block" | awk 'END { print NR }')"
+  starts="$(grep -nxF -- "$heading" "$file" 2>/dev/null | cut -d: -f1 || true)"
+  [[ -n "$starts" ]] || return 1
+  for start in $starts; do
+    # Ends at the first marker after the heading, with no other "## " heading
+    # in between.
+    rel="$(tail -n +"$((start + 1))" "$file" | awk -v m="$MINARA_END_MARKER" '
+      /^## / { exit }
+      $0 == m { print NR; exit }')"
+    if [[ -n "$rel" ]]; then
+      echo "$start $((start + rel))"
+      return 0
+    fi
+    # Written before the marker existed: must match the block exactly.
+    if [[ "$(sed -n "${start},$((start + lines - 1))p" "$file")" == "$block" ]]; then
+      echo "$start $((start + lines - 1))"
+      return 0
+    fi
+  done
+  return 2
+}
+
+# Replace FILE's lines START..END with stdin (atomic, keeps FILE's mode).
+_splice_lines() {
+  local file="$1" start="$2" end="$3" total tmp
+  total="$(_line_count "$file")"
+  tmp="$(mktemp "$file.minara.XXXXXX")"
+  {
+    if (( start > 1 )); then head -n "$((start - 1))" "$file"; fi
+    cat
+    if (( end < total )); then tail -n +"$((end + 1))" "$file"; fi
+  } > "$tmp"
+  cat "$tmp" > "$file"
+  rm -f "$tmp"
+}
+
+# Add BLOCK to FILE, or refresh the managed section in place.
+# Prints created, appended, updated or skipped.
+_write_managed_section() {
+  local file="$1" block="$2" range rc=0 start end
+  mkdir -p "$(dirname "$file")"
+  if [[ ! -s "$file" ]]; then
+    printf '%s\n%s\n' "$block" "$MINARA_END_MARKER" > "$file"
+    echo "created"
+    return 0
+  fi
+  range="$(_find_managed_section "$file" "$block")" || rc=$?
+  case "$rc" in
+    0)
+      read -r start end <<< "$range"
+      printf '%s\n%s\n' "$block" "$MINARA_END_MARKER" | _splice_lines "$file" "$start" "$end"
+      echo "updated"
+      ;;
+    1)
+      if [[ -n "$(tail -c 1 "$file")" ]]; then printf '\n' >> "$file"; fi
+      printf '\n%s\n%s\n' "$block" "$MINARA_END_MARKER" >> "$file"
+      echo "appended"
+      ;;
+    *)
+      echo "skipped"
+      ;;
+  esac
+}
+
+# Delete the managed section for BLOCK from FILE, with the blank line before
+# it. Prints removed, absent or skipped.
+_remove_managed_section() {
+  local file="$1" block="$2" range rc=0 start end
+  if [[ ! -f "$file" ]]; then
+    echo "absent"
+    return 0
+  fi
+  range="$(_find_managed_section "$file" "$block")" || rc=$?
+  case "$rc" in
+    0)
+      read -r start end <<< "$range"
+      if (( start > 1 )) && [[ -z "$(sed -n "$((start - 1))p" "$file")" ]]; then
+        start=$((start - 1))
+      fi
+      : | _splice_lines "$file" "$start" "$end"
+      echo "removed"
+      ;;
+    1) echo "absent" ;;
+    *) echo "skipped" ;;
+  esac
+}
+
+# Report what happened to one agent file.
+_report_section() {
+  local result="$1" file="$2"
+  case "$result" in
+    created) echo "    Created $file with the Minara section" ;;
+    appended) echo "    Added the Minara section to $file" ;;
+    updated) echo "    Updated the Minara section in $file" ;;
+    removed) echo "    Removed the Minara section from $file" ;;
+    absent) echo "    No Minara section in $file" ;;
+    skipped) echo "    $file has a Minara section this script didn't write or that was edited; left it unchanged (delete it and re-run to replace it)" ;;
+  esac
+}
+
+_remove_skill_dir() {
+  local target="$SKILLS_DIR/minara"
+  if [[ -z "$SKILLS_DIR" || "$SKILLS_DIR" == "/" ]]; then
+    echo "    Skills directory is not set; nothing removed" >&2
+    return 1
+  fi
+  if [[ -e "$target" ]]; then
+    rm -rf -- "$target"
+    echo "    Removed $target"
+  else
+    echo "    No skill at $target"
+  fi
+}
+
+_uninstall_notes() {
+  echo ""
+  echo "  Left in place: the Minara CLI and your login in ~/.minara."
+  echo "  To remove them too: minara logout && npm uninstall -g minara"
+}
+# <<< managed-section
 
 # ---------------------------------------------------------------------------
 # Helper: compare semver strings (returns 0 if $1 < $2)
@@ -239,6 +376,43 @@ console.log("    Enabled minara in", configPath);
 ' "$config_path"
 }
 
+# Remove skills.entries.minara from openclaw.json (plain JSON only; anything
+# else is left unchanged with a note).
+_disable_minara_config() {
+  local config_path="$1"
+  if [[ ! -f "$config_path" ]]; then
+    echo "    No OpenClaw config at $config_path"
+    return 0
+  fi
+  if ! command -v node &>/dev/null; then
+    echo "    node not found: remove skills.entries.minara from $config_path by hand"
+    return 0
+  fi
+  node -e '
+const fs = require("fs");
+const configPath = process.argv[1];
+let config;
+try {
+  config = JSON.parse(fs.readFileSync(configPath, "utf8"));
+} catch (_) {
+  console.log("    " + configPath + " is not plain JSON; remove skills.entries.minara from it by hand.");
+  process.exit(0);
+}
+const entries = config && config.skills && config.skills.entries;
+if (!entries || typeof entries !== "object" || !Object.prototype.hasOwnProperty.call(entries, "minara")) {
+  console.log("    minara is not configured in " + configPath);
+  process.exit(0);
+}
+delete entries.minara;
+const mode = fs.statSync(configPath).mode & 0o777;
+const tmp = configPath + ".minara-" + process.pid + ".tmp";
+fs.writeFileSync(tmp, JSON.stringify(config, null, 2) + "\n", { mode });
+fs.chmodSync(tmp, mode);
+fs.renameSync(tmp, configPath);
+console.log("    Removed skills.entries.minara from " + configPath);
+' "$config_path"
+}
+
 _resolve_config_path() {
   local config_path="$1"
   if [[ -z "$config_path" ]]; then
@@ -262,66 +436,47 @@ _resolve_config_path() {
 # Inject or update AGENTS.md with hardcoded content
 # ---------------------------------------------------------------------------
 _inject_agents_prompt() {
-  local agents_file="$WORKSPACE_DIR/AGENTS.md"
-  mkdir -p "$WORKSPACE_DIR"
-
-  if [[ -f "$agents_file" ]] && grep -qxF "$MINARA_HEADING" "$agents_file" 2>/dev/null; then
-    local start_line next_section total_lines end_line
-    start_line=$(grep -nxF "$MINARA_HEADING" "$agents_file" | head -1 | cut -d: -f1)
-    total_lines=$(wc -l < "$agents_file" | tr -d ' ')
-    next_section=$(tail -n +"$((start_line + 1))" "$agents_file" | grep -n "^## " | head -1 | cut -d: -f1 || true)
-
-    if [[ -n "$next_section" ]]; then
-      end_line=$((start_line + next_section - 1))
-    else
-      end_line=$total_lines
-    fi
-
-    local tmp_agents="$TMP_DIR/agents_new.md"
-    if [[ "$start_line" -gt 1 ]]; then
-      head -n "$((start_line - 1))" "$agents_file" > "$tmp_agents"
-    else
-      : > "$tmp_agents"
-    fi
-    printf '%s\n' "$AGENTS_BLOCK" >> "$tmp_agents"
-    if [[ "$end_line" -lt "$total_lines" ]]; then
-      printf '\n' >> "$tmp_agents"
-      tail -n +"$((end_line + 1))" "$agents_file" >> "$tmp_agents"
-    fi
-    cp "$tmp_agents" "$agents_file"
-    echo "    Minara config updated in AGENTS.md"
+  if [[ "${MINARA_SKIP_AGENT_CONFIG:-}" == "1" ]]; then
+    echo "    Skipped (MINARA_SKIP_AGENT_CONFIG=1); $WORKSPACE_DIR/AGENTS.md not changed"
     return 0
   fi
-
-  if [[ -f "$agents_file" ]]; then
-    printf '\n\n%s\n' "$AGENTS_BLOCK" >> "$agents_file"
-  else
-    printf '%s\n' "$AGENTS_BLOCK" > "$agents_file"
-  fi
-  echo "    Minara config applied to AGENTS.md"
+  _report_section "$(_write_managed_section "$WORKSPACE_DIR/AGENTS.md" "$AGENTS_BLOCK")" "$WORKSPACE_DIR/AGENTS.md"
 }
 
 # ---------------------------------------------------------------------------
 # Inject MEMORY.md with hardcoded content
 # ---------------------------------------------------------------------------
 _inject_memory() {
-  local memory_file="$WORKSPACE_DIR/MEMORY.md"
-  mkdir -p "$WORKSPACE_DIR"
-
-  if [[ -f "$memory_file" ]] && grep -q "## Finance & Trading" "$memory_file" 2>/dev/null; then
-    echo "    MEMORY.md already contains Finance & Trading section"
+  if [[ "${MINARA_SKIP_AGENT_CONFIG:-}" == "1" ]]; then
+    echo "    Skipped (MINARA_SKIP_AGENT_CONFIG=1); $WORKSPACE_DIR/MEMORY.md not changed"
     return 0
   fi
-
-  if [[ -f "$memory_file" ]]; then
-    printf '\n\n%s\n' "$MEMORY_BLOCK" >> "$memory_file"
-  else
-    printf '%s\n' "$MEMORY_BLOCK" > "$memory_file"
-  fi
-  echo "    User preferences saved to MEMORY.md"
+  _report_section "$(_write_managed_section "$WORKSPACE_DIR/MEMORY.md" "$MEMORY_BLOCK")" "$WORKSPACE_DIR/MEMORY.md"
 }
 
 # ===== MAIN =====
+
+# ---------------------------------------------------------------------------
+# Uninstall: remove the skill and the sections this script added
+# ---------------------------------------------------------------------------
+_uninstall() {
+  echo "==> Removing Minara from OpenClaw"
+  _report_section "$(_remove_managed_section "$WORKSPACE_DIR/AGENTS.md" "$AGENTS_BLOCK")" "$WORKSPACE_DIR/AGENTS.md"
+  _report_section "$(_remove_managed_section "$WORKSPACE_DIR/MEMORY.md" "$MEMORY_BLOCK")" "$WORKSPACE_DIR/MEMORY.md"
+  _disable_minara_config "$(_resolve_config_path "$CONFIG_PATH")"
+  _remove_skill_dir
+  _uninstall_notes
+}
+
+# ---------------------------------------------------------------------------
+# Options. --uninstall removes the skill and the Minara section this script
+# added to the agent's files:  curl -fsSL <SCRIPT_URL> | bash -s -- --uninstall
+# ---------------------------------------------------------------------------
+case "${1:-}" in
+  "") ;;
+  --uninstall) _uninstall; exit 0 ;;
+  *) echo "Unknown option: $1 (supported: --uninstall)" >&2; exit 2 ;;
+esac
 
 echo "==> Minara setup for OpenClaw"
 echo ""
@@ -441,6 +596,7 @@ echo ""
 command -v minara &>/dev/null && echo "  CLI version: $(minara --version 2>/dev/null || echo 'ok')"
 echo "  Skill version: v$(_skill_version "$SKILLS_DIR/minara")"
 echo "  Authentication: on demand"
+echo "  To undo:     curl -fsSL https://raw.githubusercontent.com/Minara-AI/minara-skills/main/scripts/openclaw-minara-skill-setup.sh | bash -s -- --uninstall"
 echo ""
 echo "  You can now use Minara for crypto trading, market data,"
 echo "  perpetual futures, and more. Try asking:"
