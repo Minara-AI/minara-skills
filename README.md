@@ -58,7 +58,7 @@
 - **Spot Trading** — Buy, sell, swap, convert, and transfer by ticker, token name, or contract address across supported chains.
 - **Perpetual Futures** — Open/close positions, leverage, multi-wallet management, trade history, and AI autopilot on Hyperliquid.
 - **Limit Orders** — Create, list, and cancel spot and perps limit orders.
-- **Wallet & Funds** — Built-in wallet, balance, portfolio, deposit addresses, spot/perps funding, withdrawals, transfers, and credit card on-ramp via MoonPay.
+- **Wallet & Funds** — Built-in wallet, balance, portfolio, deposit addresses, spot/perps funding, withdrawals and transfers.
 - **AI Insights & Market** — Real-time on-chain data, token fundamentals, whale flows, trending tokens/stocks, equity research, commodities, and forex.
 - **x402 Payment** — Pay x402-enabled HTTP APIs directly from the Minara wallet.
 - **Premium** — Plans, credits, and subscription management.
@@ -164,6 +164,7 @@ instruction or memory file (`~/.claude/CLAUDE.md`, `~/.openclaw/workspace/AGENTS
 The section ends with `<!-- minara:end -->`; the scripts only ever change or remove that section.
 
 - Skip that step: `curl -fsSL <script URL> | MINARA_SKIP_AGENT_CONFIG=1 bash`
+- Updates only refresh a section that is already there; they never add it back after you skipped or removed it. To add it later: `curl -fsSL <script URL> | MINARA_ADD_AGENT_CONFIG=1 bash`
 - Remove the skill and that section again: `curl -fsSL <script URL> | bash -s -- --uninstall`
   (OpenClaw also drops `skills.entries.minara` from `openclaw.json`). The CLI and your login in
   `~/.minara` stay; remove them with `minara logout && npm uninstall -g minara`.
@@ -186,7 +187,7 @@ Talk to the agent in natural language. It runs the right commands for you.
 | Step        | Example prompts                                                                               |
 | ----------- | --------------------------------------------------------------------------------------------- |
 | **Login**   | _"Login to Minara"_                                                                           |
-| **Deposit** | _"Show my deposit address"_ / _"Buy crypto with credit card"_ / _"Deposit 500 USDC to perps"_ |
+| **Deposit** | _"Show my deposit address"_ / _"Deposit 500 USDC to perps"_ |
 | **Trade**   | _"Buy 100 USDC worth of ETH"_ / _"Swap 0.1 ETH to USDC"_ / _"Sell all SOL"_                   |
 
 ### Perps and limit orders
