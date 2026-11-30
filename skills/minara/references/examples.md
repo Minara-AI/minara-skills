@@ -69,7 +69,7 @@ minara deposit perps -a 100    # Transfer 100 USDC from Spot → Perps
 # Fund perps account
 minara perps deposit -a 100
 
-# Set leverage (cross margin, applies immediately, no CLI prompt: confirm with the user first)
+# Set leverage: confirm with the user first (add --margin cross/isolated on newer CLIs; 0.4.7 always uses cross)
 minara perps leverage -s ETH -l 5
 
 # Place order (interactive: symbol, side, size, price)

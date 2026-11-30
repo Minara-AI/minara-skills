@@ -50,9 +50,10 @@ Performance (last 7d):
 
 ### Autopilot changes need confirmation (CRITICAL)
 
-Turning a strategy ON lets the AI open and close real positions with that wallet's funds. The CLI
-does **not** ask for confirmation when a strategy is turned on, created, or has its symbols or
-config updated; only turning it off is confirmed. Treat every change as fund-moving:
+Turning a strategy ON lets the AI open and close real positions with that wallet's funds. CLI
+0.4.7 does **not** ask for confirmation when a strategy is turned on, created, or has its symbols
+or config updated (only turning it off is confirmed); newer CLIs ask for all of them. Treat every
+change as fund-moving either way:
 
 1. Before opening the dashboard, get from the user exactly what to do: wallet, strategy, action,
    and the new symbols or config if any.
@@ -63,6 +64,7 @@ config updated; only turning it off is confirmed. Treat every change as fund-mov
 3. After the user confirms, run `minara perps autopilot --wallet NAME` with `pty: true`:
    - select the approved strategy, checking that the name and ID shown match;
    - perform only the approved action, entering only the approved values;
+   - if the CLI asks for confirmation, answer it as described in `SKILL.md` step 4;
    - choose **Back** to leave the dashboard.
 4. If the dashboard shows a different wallet or strategy than approved, or asks for anything you
    did not agree with the user, choose **Back** and ask the user.

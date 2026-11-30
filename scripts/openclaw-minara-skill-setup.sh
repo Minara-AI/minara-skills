@@ -50,6 +50,10 @@ MEMORY_BLOCK='## Finance & Trading
 - Prefers live data from Minara over general knowledge for price queries
 - Always confirms before executing fund-moving operations'
 
+# Exact heading line of the block above. Only this line marks the managed
+# section, so user headings such as "### Minara notes" are never replaced.
+MINARA_HEADING="${AGENTS_BLOCK%%$'\n'*}"
+
 # ---------------------------------------------------------------------------
 # Helper: compare semver strings (returns 0 if $1 < $2)
 # ---------------------------------------------------------------------------
@@ -198,17 +202,33 @@ _ensure_minara_config() {
 const fs = require("fs");
 const path = require("path");
 const configPath = process.argv[1];
+const manual = "\"skills\": { \"entries\": { \"minara\": { \"enabled\": true } } }";
 let config = {};
+let mode = 0o600;
 if (fs.existsSync(configPath)) {
-  try { config = JSON.parse(fs.readFileSync(configPath, "utf8")); } catch (_) { config = {}; }
+  mode = fs.statSync(configPath).mode & 0o777;
+  try {
+    config = JSON.parse(fs.readFileSync(configPath, "utf8"));
+  } catch (_) {
+    console.error("    " + configPath + " is not plain JSON (comments or trailing commas?); left it unchanged.");
+    console.error("    Add this to it yourself: " + manual);
+    process.exit(3);
+  }
+  if (!config || typeof config !== "object" || Array.isArray(config)) {
+    console.error("    " + configPath + " does not contain a JSON object; left it unchanged.");
+    console.error("    Add this to it yourself: " + manual);
+    process.exit(3);
+  }
 }
-if (!config || typeof config !== "object" || Array.isArray(config)) config = {};
 if (!config.skills || typeof config.skills !== "object" || Array.isArray(config.skills)) config.skills = {};
 if (!config.skills.entries || typeof config.skills.entries !== "object" || Array.isArray(config.skills.entries)) config.skills.entries = {};
 if (!config.skills.entries.minara || typeof config.skills.entries.minara !== "object" || Array.isArray(config.skills.entries.minara)) config.skills.entries.minara = {};
 config.skills.entries.minara.enabled = true;
 fs.mkdirSync(path.dirname(configPath), { recursive: true });
-fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
+const tmp = configPath + ".minara-" + process.pid + ".tmp";
+fs.writeFileSync(tmp, JSON.stringify(config, null, 2) + "\n", { mode });
+fs.chmodSync(tmp, mode);
+fs.renameSync(tmp, configPath);
 console.log("    Enabled minara in", configPath);
 ' "$config_path"
 }
@@ -239,9 +259,9 @@ _inject_agents_prompt() {
   local agents_file="$WORKSPACE_DIR/AGENTS.md"
   mkdir -p "$WORKSPACE_DIR"
 
-  if [[ -f "$agents_file" ]] && grep -q "## Minara" "$agents_file" 2>/dev/null; then
+  if [[ -f "$agents_file" ]] && grep -qxF "$MINARA_HEADING" "$agents_file" 2>/dev/null; then
     local start_line next_section total_lines end_line
-    start_line=$(grep -n "## Minara" "$agents_file" | head -1 | cut -d: -f1)
+    start_line=$(grep -nxF "$MINARA_HEADING" "$agents_file" | head -1 | cut -d: -f1)
     total_lines=$(wc -l < "$agents_file" | tr -d ' ')
     next_section=$(tail -n +"$((start_line + 1))" "$agents_file" | grep -n "^## " | head -1 | cut -d: -f1 || true)
 
@@ -388,7 +408,9 @@ fi
 echo ""
 echo "==> [3/4] OpenClaw config..."
 CONFIG_PATH="$(_resolve_config_path "$CONFIG_PATH")"
-_ensure_minara_config "$CONFIG_PATH"
+if ! _ensure_minara_config "$CONFIG_PATH"; then
+  echo "    Skipped: enable the minara skill in $CONFIG_PATH by hand (see README)."
+fi
 
 # ---------------------------------------------------------------------------
 # Step 4: Workspace integration (AGENTS.md + MEMORY.md)

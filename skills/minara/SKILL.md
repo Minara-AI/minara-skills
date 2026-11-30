@@ -133,10 +133,11 @@ Interactive CLI commands (pickers, multi-step prompts) can hang in agent environ
 every state change in `perps autopilot` (turn on, turn off, create strategy, update symbols, update strategy config),
 the quick order offered by `perps ask`, `premium subscribe`, `premium cancel`
 
-**The CLI does not always ask for confirmation.** `perps leverage` with `-s` and `-l` applies
+**Don't rely on the CLI to ask.** In CLI 0.4.7, `perps leverage` with `-s` and `-l` applies
 immediately and forces cross margin, and turning on, creating or editing an autopilot strategy
-runs without any CLI prompt. Touch ID is off by default and only works on macOS. For these
-commands your confirmation step is the only check before real funds are put at risk.
+runs without any CLI prompt. Newer CLI versions add prompts for these, but users may still run
+0.4.7, and Touch ID is off by default. Your confirmation step is required either way; on older
+CLIs it is the only check before real funds are put at risk.
 
 ### CLI settings check (once per session, before the first login or fund-moving command)
 
@@ -291,9 +292,9 @@ Match user intent → read the **Reference** for full execution flow. All CLI co
 | "check my positions", "how are my perps trades", "show positions" | `perps positions` | `{baseDir}/references/perps-manage.md` |
 | "close my BTC position", "close all positions", "exit my short" | `perps close --all` or `perps close --symbol SYM` (⚠ NEVER bare `perps close`) | `{baseDir}/references/perps-manage.md` |
 | "cancel my perps order" | `perps cancel` | `{baseDir}/references/perps-manage.md` |
-| "set leverage to 20x", "change ETH leverage" | `perps leverage -s SYM -l N` (cross only; confirm first — no CLI prompt) | `{baseDir}/references/perps-manage.md` |
+| "set leverage to 20x", "change ETH leverage" | `perps leverage -s SYM -l N [--margin MODE]` (confirm first; see reference) | `{baseDir}/references/perps-manage.md` |
 | "trade history", "how have my trades performed" | `perps trades [-d DAYS]` | `{baseDir}/references/perps-manage.md` |
-| "enable autopilot", "turn on AI trading", "manage autopilot for Bot-1" | `perps autopilot [--wallet NAME]` (confirm each change first — no CLI prompt) | `{baseDir}/references/perps-autopilot.md` |
+| "enable autopilot", "turn on AI trading", "manage autopilot for Bot-1" | `perps autopilot [--wallet NAME]` (confirm each change first) | `{baseDir}/references/perps-autopilot.md` |
 | "analyze BTC for me", "should I long or short ETH" | `perps ask` | `{baseDir}/references/perps-autopilot.md` |
 | "show my perps wallets", "create a new wallet", "rename wallet" | `perps wallets` / `perps create-wallet` / `perps rename-wallet` | `{baseDir}/references/perps-wallet.md` |
 | "deposit to perps", "move $500 USDC to perps", "fund my perps account" | `perps deposit -a AMT [--wallet NAME]` | `{baseDir}/references/perps-wallet.md` |
@@ -353,7 +354,7 @@ Match user intent → read the **Reference** for full execution flow. All CLI co
 - **Non-interactive discover:** `--type tokens|stocks` skips category prompt
 - **Non-interactive perps order:** `-S SIDE -s SYMBOL -z SIZE` skips all prompts
 - **Supported chains:** ethereum, base, arbitrum, optimism, polygon, avalanche, solana, bsc, berachain, blast, manta, mode, sonic, conflux, merlin, monad, polymarket, xlayer
-- **Transaction safety:** your chat confirmation always comes first. The CLI's own prompt is missing for some commands (`perps leverage`, autopilot changes) and Touch ID is off by default and macOS-only, so never rely on them instead of the chat confirmation.
+- **Transaction safety:** your chat confirmation always comes first. In CLI 0.4.7 the CLI's own prompt is missing for some commands (`perps leverage`, autopilot changes), and Touch ID is off by default, so never rely on them instead of the chat confirmation.
 - **Chat timeout:** 900s for `ask`, `research`, `chat`
 - **Wallet flag:** `--wallet Bot-1` when user mentions a wallet name
 - **Dry-run:** `--dry-run` on `swap` to simulate

@@ -48,6 +48,10 @@ When the user asks a vague finance question (e.g. "what should I buy?", "how is 
 - Prefers live data from Minara over general knowledge for price queries
 - Always confirms before executing fund-moving operations'
 
+# Exact heading line of the block above. Only this line marks the managed
+# section, so user headings such as "### Minara notes" are never replaced.
+MINARA_HEADING="${CLAUDE_MD_BLOCK%%$'\n'*}"
+
 # ---------------------------------------------------------------------------
 # Helper: compare semver strings (returns 0 if $1 < $2)
 # ---------------------------------------------------------------------------
@@ -193,9 +197,9 @@ _skill_version() {
 _inject_claude_md() {
   mkdir -p "$HOME/.claude"
 
-  if [[ -f "$CLAUDE_MD" ]] && grep -q "## Minara" "$CLAUDE_MD" 2>/dev/null; then
+  if [[ -f "$CLAUDE_MD" ]] && grep -qxF "$MINARA_HEADING" "$CLAUDE_MD" 2>/dev/null; then
     local start_line next_section total_lines end_line
-    start_line=$(grep -n "## Minara" "$CLAUDE_MD" | head -1 | cut -d: -f1)
+    start_line=$(grep -nxF "$MINARA_HEADING" "$CLAUDE_MD" | head -1 | cut -d: -f1)
     total_lines=$(wc -l < "$CLAUDE_MD" | tr -d ' ')
     next_section=$(tail -n +"$((start_line + 1))" "$CLAUDE_MD" | grep -n "^## " | head -1 | cut -d: -f1 || true)
 

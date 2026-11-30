@@ -12,7 +12,7 @@
 |---------|----------------------|----------------|
 | `perps close` | `--all` or `--symbol SYM` | `perps close` (no flags) |
 | `perps cancel` | First run `perps positions` to identify the order, then use picker with pty | `perps cancel` blindly |
-| `perps leverage` | `-s SYM -l N` (cross only); isolated needs pty — see section below | — |
+| `perps leverage` | `-s SYM -l N` plus `--margin` on newer CLIs — see section below | — |
 
 **Anti-loop rules:**
 1. If a command hangs (no new output for 15 seconds) on an interactive prompt, **STOP — do NOT retry**. Kill the process and report to the user.
@@ -26,7 +26,7 @@
 | View positions | `minara perps positions` | read-only |
 | Close position(s) | `minara perps close --all` or `--symbol SYM` | fund-moving |
 | Cancel open order(s) | `minara perps cancel` (pty) | fund-moving |
-| Set leverage | `minara perps leverage -s SYM -l N` (cross) or pty (isolated) | risk-changing — confirm first |
+| Set leverage | `minara perps leverage -s SYM -l N [--margin MODE]` | risk-changing — confirm first |
 | Trade fill history | `minara perps trades` | read-only |
 
 All accept `-w, --wallet <name>` to target a specific sub-wallet.
@@ -103,16 +103,21 @@ This command **always** uses an interactive picker. To avoid hanging:
 
 ## `minara perps leverage`
 
-**Options:** `-s, --symbol <TOKEN>`, `-l, --leverage <VALUE>`, `-w, --wallet <name>`
+**Options:** `-s, --symbol <TOKEN>`, `-l, --leverage <VALUE>`, `-w, --wallet <name>`; newer CLIs
+also have `-m, --margin <cross|isolated>` and `-y` (agents never pass `-y`).
 
-⚠ **The CLI shows no confirmation and no Touch ID for this command.** Your confirmation is the
-only check before the change takes effect on open positions.
+⚠ **CLI 0.4.7 shows no confirmation and no Touch ID for this command**, and `-s` + `-l` applies at
+once with cross margin. Newer CLIs show a transaction confirmation. Either way, your confirmation
+comes first.
 
-| Flags | CLI behavior |
-|-------|--------------|
-| `-s SYM -l N` | applies immediately and **always uses cross margin** |
-| `-s SYM` only | prompts for leverage, then margin mode (cross / isolated) |
-| none | prompts for asset, leverage and margin mode |
+Run `minara perps leverage --help` once to see whether `--margin` is available:
+
+| Installed CLI | Cross | Isolated |
+|---------------|-------|----------|
+| `--margin` listed | `-s SYM -l N --margin cross` | `-s SYM -l N --margin isolated` |
+| no `--margin` (0.4.7) | `-s SYM -l N` | `-s SYM` with `pty: true`; enter `N` at the leverage prompt, select **Isolated** |
+
+Always pass `--margin` when it exists, so the mode never depends on a default.
 
 ### Agent execution flow (MUST follow)
 
@@ -122,10 +127,8 @@ only check before the change takes effect on open positions.
 3. Present the confirmation summary — wallet, asset, current → new leverage, margin mode, and the
    risk (higher leverage moves the liquidation price closer; an open position is affected at
    once) — and STOP until the user replies.
-4. After the user confirms:
-   - **Cross:** `minara perps leverage -s SYM -l N [--wallet NAME]`
-   - **Isolated:** `minara perps leverage -s SYM [--wallet NAME]` with `pty: true`; enter `N` at the
-     leverage prompt and select **Isolated**.
+4. After the user confirms, run the command from the table above (add `--wallet NAME` if needed).
+   If the CLI shows its own confirmation, answer it as described in `SKILL.md` step 4.
 5. Check the result line (`Leverage set to Nx (cross|isolated) for SYM on WALLET`) against the
    approved values and tell the user right away if anything differs.
 6. If a prompt hangs (no output for 15s), kill the process. Do not retry. Report to the user.

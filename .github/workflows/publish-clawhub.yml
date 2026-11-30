@@ -4,6 +4,11 @@ on:
   release:
     types: [published]
 
+# The job holds CLAWHUB_TOKEN and installs a third-party npm package, so the
+# GitHub token stays read-only and the package version is pinned.
+permissions:
+  contents: read
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -15,7 +20,7 @@ jobs:
           node-version: "20"
 
       - name: Install ClawHub CLI
-        run: npm install -g clawhub
+        run: npm install -g --ignore-scripts clawhub@0.27.0
 
       - name: Publish to ClawHub
         env:
