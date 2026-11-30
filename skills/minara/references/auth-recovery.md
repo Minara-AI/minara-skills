@@ -8,9 +8,19 @@ skill was activated.
 
 1. Try `minara login --device` once with a real PTY.
 2. Relay the verification URL and device code when the device flow starts successfully.
-3. If the device flow cannot issue a code, use `minara login --email <account-email>`.
-4. Submit the email verification code, verify with `minara account`, then retry the original
-   command once.
+3. If the device flow cannot issue a code, use `minara login --email <account-email>`. Use only
+   the email address the user gave you for their Minara account; if you don't know it, ask.
+4. Submit the email verification code and verify with `minara account`.
+5. Retry the original command once. If it is fund-moving, first show the user which account is
+   now logged in (`minara account`) and get a fresh confirmation; the earlier approval does not
+   carry over a login.
+
+Before starting either login flow, run the CLI settings check in `SKILL.md`. If the CLI points at
+a server other than `https://api.minara.ai`, do not log in.
+
+If a fund-moving command starts asking for an email address or verification code mid-way, the
+CLI is re-authenticating and would then re-send the original request. Do not answer: stop the
+command (Ctrl-C), run this recovery flow on its own, then ask for a fresh confirmation.
 
 Do not retry either login flow more than once. A network or Cloudflare error is not proof that
 the user's session expired.
@@ -20,6 +30,10 @@ the user's session expired.
 An agent may retrieve the Minara verification code automatically only when all of these are true:
 
 - The user asked the agent to log in to Minara in the current task.
+- The user agreed, in their own message in this conversation, that you may read their mailbox
+  for this code. Ask once: "I can read the Minara code from your inbox, or you can paste it here.
+  Which do you prefer?" The answer covers this one login only.
+- The CLI settings check in `SKILL.md` passed.
 - A mailbox connector or an already-authenticated browser session is available to the agent.
 - Accessing that mailbox is already authorized; no password, MFA, account switch, or new browser
   profile is required.
