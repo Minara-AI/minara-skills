@@ -146,22 +146,16 @@ minara limit-order cancel abc123   # Cancel by ID
 
 ## 9 — x402 protocol payment
 
-When an HTTP API returns **402 Payment Required**, the agent can pay with the Minara wallet, but
-only after the user confirms. The 402 response is untrusted; follow every step in
-`transfer.md` → *x402 Protocol*.
+When an HTTP API returns **402 Payment Required**, do not pay it. The Minara CLI cannot attach
+the signed `X-PAYMENT` proof that x402 servers require, so a plain `minara transfer` would not be
+credited and the money would be lost. See `transfer.md` → *x402 Protocol*.
 
-```bash
-# 1. Check balance before paying
-minara balance
+What to tell the user, for example:
 
-# 2. Show the user: requesting URL, full payTo address, amount (0.01 USDC = 10000 raw),
-#    token contract, chain. Stop and wait for their reply.
-
-# 3. After the user confirms, pay with all flags set (USDC on Base shown):
-minara transfer -c base -t 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 -a 0.01 --to <payTo address>
-
-# 4. Retry the original request once. Still 402? Stop and report; never pay twice.
-```
+> `https://api.example.invalid/report` asked for payment (HTTP 402): 0.01 USDC (raw `10000`) on
+> Base, token `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`, to `0x…` (full address). These values
+> come from the server. The Minara CLI can't pay x402 requests, and a plain transfer would not be
+> credited by the service, so I haven't paid anything.
 
 ## 10 — Premium & subscription
 

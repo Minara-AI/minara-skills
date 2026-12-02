@@ -95,41 +95,73 @@ _find_managed_section() {
   return 2
 }
 
-# Replace FILE's lines START..END with stdin (atomic, keeps FILE's mode).
+# Replace FILE's lines START..END with stdin. The new content goes to a
+# temporary copy first, and FILE is only replaced once that copy is complete,
+# so a full disk or an unwritable directory leaves FILE unchanged. The copy
+# keeps FILE's permissions; a symlinked FILE is written through the link.
 _splice_lines() {
   local file="$1" start="$2" end="$3" total tmp
-  total="$(_line_count "$file")"
-  tmp="$(mktemp "$file.minara.XXXXXX")"
-  {
-    if (( start > 1 )); then head -n "$((start - 1))" "$file"; fi
-    cat
-    if (( end < total )); then tail -n +"$((end + 1))" "$file"; fi
-  } > "$tmp"
-  cat "$tmp" > "$file"
-  rm -f "$tmp"
+  total="$(_line_count "$file")" || return 1
+  tmp="$(mktemp "$file.minara.XXXXXX")" || return 1
+  if ! cp -p "$file" "$tmp" 2>/dev/null || ! (
+    if (( start > 1 )); then head -n "$((start - 1))" "$file" || exit 1; fi
+    cat || exit 1
+    if (( end < total )); then tail -n +"$((end + 1))" "$file" || exit 1; fi
+  ) > "$tmp"; then
+    rm -f "$tmp"
+    return 1
+  fi
+  if [[ -L "$file" ]]; then
+    if ! cat "$tmp" > "$file"; then
+      rm -f "$tmp"
+      return 1
+    fi
+    rm -f "$tmp"
+  elif ! mv -f "$tmp" "$file"; then
+    rm -f "$tmp"
+    return 1
+  fi
 }
 
-# Add BLOCK to FILE, or refresh the managed section in place.
-# Prints created, appended, updated or skipped.
+# Add BLOCK to FILE, or refresh the managed section in place. MODE "add"
+# also adds a missing section; MODE "refresh" only updates one that is there,
+# so an update never brings back a section the user declined or removed.
+# Prints created, appended, updated, kept, skipped or failed.
 _write_managed_section() {
-  local file="$1" block="$2" range rc=0 start end
-  mkdir -p "$(dirname "$file")"
+  local file="$1" block="$2" mode="${3:-add}" range rc=0 start end
   if [[ ! -s "$file" ]]; then
-    printf '%s\n%s\n' "$block" "$MINARA_END_MARKER" > "$file"
-    echo "created"
+    if [[ "$mode" != "add" ]]; then
+      echo "kept"
+      return 0
+    fi
+    if mkdir -p "$(dirname "$file")" && printf '%s\n%s\n' "$block" "$MINARA_END_MARKER" > "$file"; then
+      echo "created"
+    else
+      echo "failed"
+    fi
     return 0
   fi
   range="$(_find_managed_section "$file" "$block")" || rc=$?
   case "$rc" in
     0)
       read -r start end <<< "$range"
-      printf '%s\n%s\n' "$block" "$MINARA_END_MARKER" | _splice_lines "$file" "$start" "$end"
-      echo "updated"
+      if printf '%s\n%s\n' "$block" "$MINARA_END_MARKER" | _splice_lines "$file" "$start" "$end"; then
+        echo "updated"
+      else
+        echo "failed"
+      fi
       ;;
     1)
-      if [[ -n "$(tail -c 1 "$file")" ]]; then printf '\n' >> "$file"; fi
-      printf '\n%s\n%s\n' "$block" "$MINARA_END_MARKER" >> "$file"
-      echo "appended"
+      if [[ "$mode" != "add" ]]; then
+        echo "kept"
+        return 0
+      fi
+      if { if [[ -n "$(tail -c 1 "$file")" ]]; then printf '\n'; fi
+           printf '\n%s\n%s\n' "$block" "$MINARA_END_MARKER"; } >> "$file"; then
+        echo "appended"
+      else
+        echo "failed"
+      fi
       ;;
     *)
       echo "skipped"
@@ -152,8 +184,11 @@ _remove_managed_section() {
       if (( start > 1 )) && [[ -z "$(sed -n "$((start - 1))p" "$file")" ]]; then
         start=$((start - 1))
       fi
-      : | _splice_lines "$file" "$start" "$end"
-      echo "removed"
+      if : | _splice_lines "$file" "$start" "$end"; then
+        echo "removed"
+      else
+        echo "failed"
+      fi
       ;;
     1) echo "absent" ;;
     *) echo "skipped" ;;
@@ -170,6 +205,8 @@ _report_section() {
     removed) echo "    Removed the Minara section from $file" ;;
     absent) echo "    No Minara section in $file" ;;
     skipped) echo "    $file has a Minara section this script didn't write or that was edited; left it unchanged (delete it and re-run to replace it)" ;;
+    kept) echo "    No Minara section in $file; updates don't add one (set MINARA_ADD_AGENT_CONFIG=1 to add it)" ;;
+    failed) echo "    Could not write $file; it was left as it was. Check the disk and permissions, then re-run." >&2 ;;
   esac
 }
 
@@ -337,12 +374,22 @@ _skill_version() {
 # ---------------------------------------------------------------------------
 # Inject or update Minara section in ~/.claude/CLAUDE.md
 # ---------------------------------------------------------------------------
+# "add" on a fresh install (or with MINARA_ADD_AGENT_CONFIG=1), otherwise
+# "refresh": an update only refreshes a Minara section that is already there.
+_agent_config_mode() {
+  if [[ "${SKILL_ACTION:-}" == "installed" || "${MINARA_ADD_AGENT_CONFIG:-}" == "1" ]]; then
+    echo "add"
+  else
+    echo "refresh"
+  fi
+}
+
 _inject_claude_md() {
   if [[ "${MINARA_SKIP_AGENT_CONFIG:-}" == "1" ]]; then
     echo "    Skipped (MINARA_SKIP_AGENT_CONFIG=1); $CLAUDE_MD not changed"
     return 0
   fi
-  _report_section "$(_write_managed_section "$CLAUDE_MD" "$CLAUDE_MD_BLOCK")" "$CLAUDE_MD"
+  _report_section "$(_write_managed_section "$CLAUDE_MD" "$CLAUDE_MD_BLOCK" "$(_agent_config_mode)")" "$CLAUDE_MD"
 }
 
 # ===== MAIN =====
@@ -357,6 +404,11 @@ _uninstall() {
   _uninstall_notes
 }
 
+# Everything from here to the end is one { ... } group. bash reads the whole
+# group before running any of it, so if the download stops part-way
+# (curl | bash), nothing below runs. Above this point there are only
+# definitions.
+{
 # ---------------------------------------------------------------------------
 # Options. --uninstall removes the skill and the Minara section this script
 # added to the agent's files:  curl -fsSL <SCRIPT_URL> | bash -s -- --uninstall
@@ -486,3 +538,6 @@ echo '  - "Show my portfolio"'
 echo '  - "Buy 5 USDC worth of ETH"'
 echo '  - "BTC just dropped 5% — should I buy the dip or wait?"'
 echo ""
+
+exit 0
+}

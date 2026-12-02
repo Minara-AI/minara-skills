@@ -61,7 +61,7 @@ If user hasn't specified chain, token, amount, or address — **ask first, then 
 
 | Situation | Blocking behavior | Fix |
 |-----------|------------------|-----|
-| `minara deposit` (no subcommand) | Interactive menu (spot / perps) | Use explicit subcommand: `deposit spot`, `deposit perps -a AMT`, or `deposit buy` |
+| `minara deposit` (no subcommand) | Interactive menu (spot / perps) | Use explicit subcommand: `deposit spot` or `deposit perps -a AMT` |
 | `minara deposit perps` (no `-a`) | Prompts for amount | Gather amount first, then `deposit perps -a AMT` |
 | Show perps address only | n/a | `minara deposit perps --address` (non-interactive, read-only) |
 

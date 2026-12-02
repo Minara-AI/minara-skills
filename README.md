@@ -58,9 +58,9 @@
 - **Spot Trading** — Buy, sell, swap, convert, and transfer by ticker, token name, or contract address across supported chains.
 - **Perpetual Futures** — Open/close positions, leverage, multi-wallet management, trade history, and AI autopilot on Hyperliquid.
 - **Limit Orders** — Create, list, and cancel spot and perps limit orders.
-- **Wallet & Funds** — Built-in wallet, balance, portfolio, deposit addresses, spot/perps funding, withdrawals, transfers, and credit card on-ramp via MoonPay.
+- **Wallet & Funds** — Built-in wallet, balance, portfolio, deposit addresses, spot/perps funding, withdrawals and transfers.
 - **AI Insights & Market** — Real-time on-chain data, token fundamentals, whale flows, trending tokens/stocks, equity research, commodities, and forex.
-- **x402 Payment** — Pay x402-enabled HTTP APIs directly from the Minara wallet.
+- **x402** — Not supported for payment: the Minara CLI cannot sign x402 payment payloads, so the agent reports HTTP 402 requests to you instead of paying them.
 - **Premium** — Plans, credits, and subscription management.
 
 ## Supported Networks
@@ -80,13 +80,7 @@ Run "curl -fsSL https://raw.githubusercontent.com/Minara-AI/minara-skills/main/s
 
 This installs the Minara CLI, copies skill files to `~/.claude/skills/minara` and starts the login flow.
 
-**Manual:**
-
-```bash
-npm install -g minara@latest
-git clone https://github.com/Minara-AI/minara-skills.git /tmp/minara-skills
-cp -r /tmp/minara-skills/skills/minara ~/.claude/skills/minara
-```
+**Manual:** follow [Manual install](#manual-install-pinned-and-verified) with `DEST=~/.claude/skills/minara`.
 
 </details>
 
@@ -108,18 +102,7 @@ clawhub install lowesyang/minara
 
 This installs ClawHub's copy directly. Unlike the one-click script, it is not checked against the release's SHA-256.
 
-**Manual:**
-
-```bash
-git clone --branch main https://github.com/Minara-AI/minara-skills.git /tmp/minara-skills
-cp -r /tmp/minara-skills/skills/minara ~/.openclaw/workspace/skills/minara
-
-or
-
-cp -r /tmp/minara-skills/skills/minara path/to/openclaw/workspace/skills
-```
-
-Add to `~/.openclaw/openclaw.json`:
+**Manual:** follow [Manual install](#manual-install-pinned-and-verified) with `DEST=~/.openclaw/workspace/skills/minara` (or `path/to/openclaw/workspace/skills/minara`), then add to `~/.openclaw/openclaw.json`:
 
 ```json
 {
@@ -146,13 +129,7 @@ Run "curl -fsSL https://raw.githubusercontent.com/Minara-AI/minara-skills/main/s
 
 This installs the Minara CLI, copies skill files to `~/.hermes/skills/minara` and starts the login flow.
 
-**Manual:**
-
-```bash
-npm install -g minara@latest
-git clone https://github.com/Minara-AI/minara-skills.git /tmp/minara-skills
-cp -r /tmp/minara-skills/skills/minara ~/.hermes/skills/minara
-```
+**Manual:** follow [Manual install](#manual-install-pinned-and-verified) with `DEST=~/.hermes/skills/minara`.
 
 </details>
 
@@ -164,9 +141,36 @@ instruction or memory file (`~/.claude/CLAUDE.md`, `~/.openclaw/workspace/AGENTS
 The section ends with `<!-- minara:end -->`; the scripts only ever change or remove that section.
 
 - Skip that step: `curl -fsSL <script URL> | MINARA_SKIP_AGENT_CONFIG=1 bash`
+- Updates only refresh a section that is already there; they never add it back after you skipped or removed it. To add it later: `curl -fsSL <script URL> | MINARA_ADD_AGENT_CONFIG=1 bash`
 - Remove the skill and that section again: `curl -fsSL <script URL> | bash -s -- --uninstall`
   (OpenClaw also drops `skills.entries.minara` from `openclaw.json`). The CLI and your login in
   `~/.minara` stay; remove them with `minara logout && npm uninstall -g minara`.
+
+### Manual install (pinned and verified)
+
+The one-click scripts install exact, pinned versions and check the skill files against a SHA-256
+before copying them. To do the same by hand, read the pins from the official script, then
+install from the release tag and compare the hash yourself. Set `DEST` to the skill directory of
+your agent (see above).
+
+```bash
+DEST=~/.claude/skills/minara
+SETUP="$(curl -fsSL --proto '=https' https://raw.githubusercontent.com/Minara-AI/minara-skills/main/scripts/claudecode-minara-skill-setup.sh)"
+pin() { printf '%s\n' "$SETUP" | sed -n "s/^$1=\"\([0-9a-f.]*\)\"$/\1/p"; }
+SKILL_VER="$(pin MINARA_SKILL_VERSION)"; SKILL_SHA="$(pin MINARA_SKILL_SHA256)"; CLI_VER="$(pin MINARA_CLI_VERSION)"
+sha() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi | cut -d' ' -f1; }
+
+npm install -g --ignore-scripts "minara@$CLI_VER"
+rm -rf /tmp/minara-skills
+git -c advice.detachedHead=false clone -q --depth 1 --branch "v$SKILL_VER" https://github.com/Minara-AI/minara-skills.git /tmp/minara-skills
+GOT="$(cd /tmp/minara-skills/skills/minara && find . -type f | LC_ALL=C sort | while IFS= read -r f; do printf '%s  %s\n' "$(sha < "$f")" "${f#./}"; done | sha)"
+[ "$GOT" = "$SKILL_SHA" ] && mkdir -p "$(dirname "$DEST")" && rm -rf "$DEST" && cp -R /tmp/minara-skills/skills/minara "$DEST" && echo "Installed v$SKILL_VER" || echo "SHA-256 mismatch: not installed"
+```
+
+To read a setup script before running it, download it first and run the saved copy:
+`curl -fsSLo minara-setup.sh <script URL>`, check it (the pins are at the top), then
+`bash minara-setup.sh`. The scripts are served from `main`, which only changes through pull
+requests merged by maintainers; release tags cannot be moved or deleted.
 
 ## Quick Start
 
@@ -186,7 +190,7 @@ Talk to the agent in natural language. It runs the right commands for you.
 | Step        | Example prompts                                                                               |
 | ----------- | --------------------------------------------------------------------------------------------- |
 | **Login**   | _"Login to Minara"_                                                                           |
-| **Deposit** | _"Show my deposit address"_ / _"Buy crypto with credit card"_ / _"Deposit 500 USDC to perps"_ |
+| **Deposit** | _"Show my deposit address"_ / _"Deposit 500 USDC to perps"_ |
 | **Trade**   | _"Buy 100 USDC worth of ETH"_ / _"Swap 0.1 ETH to USDC"_ / _"Sell all SOL"_                   |
 
 ### Perps and limit orders
