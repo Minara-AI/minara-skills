@@ -20,8 +20,10 @@ Before starting either login flow, run the CLI settings check in `SKILL.md`. If 
 a server other than `https://api.minara.ai`, do not log in.
 
 If a fund-moving command starts asking for an email address or verification code mid-way, the
-CLI is re-authenticating and would then re-send the original request. Do not answer: stop the
-command (Ctrl-C), run this recovery flow on its own, then ask for a fresh confirmation.
+CLI is re-authenticating. CLI 0.5.2 and older would then re-send the original request; 0.5.4+
+never re-sends a trade, transfer or order and sends no further changes in that command. Either
+way, do not answer: stop the command (Ctrl-C), run this recovery flow on its own, then ask for a
+fresh confirmation.
 
 Do not retry either login flow more than once. A network or Cloudflare error is not proof that
 the user's session expired.

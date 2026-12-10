@@ -25,6 +25,8 @@
 - `-a, --amount <amount>` — USD amount (buy) or token amount (sell); `all` to sell entire balance
 - `-y, --yes` — skip confirmation; ⚠️ agents never pass this (see SKILL.md *Banned behaviors*)
 - `--dry-run` — simulate without executing
+- `--max-slippage <percent>`, `--max-price-impact <percent>` — CLI 0.5.2+: the swap is refused when
+  the quote is above these limits (default 10% each). Never pass them on your own (see *Quote limits*).
 
 ### Token resolution
 
@@ -37,7 +39,7 @@ Do NOT silently proceed with a native ticker on a chain where it doesn't exist.
 
 ### Chain resolution
 
-Chain is derived from token lookup. If token exists on multiple chains, CLI shows a picker sorted by gas cost. **Important:** When presenting the confirmation prompt to the user, always include the resolved chain name. If the chain is ambiguous and CLI needs user input, resolve it BEFORE showing the confirmation — never show "Auto-detected" as chain.
+Chain is derived from token lookup. If token exists on multiple chains, CLI shows a picker sorted by gas cost. CLI 0.5.2+ requires an exact symbol for `'$TICKER'` and errors instead of guessing; CLI 0.5.4+ also lists tokens with a small or unknown market cap last and labels them **possible lookalike**. Never pick a lookalike-labelled entry, and never pick a candidate the user did not identify by chain and contract address. **Important:** When presenting the confirmation prompt to the user, always include the resolved chain name. If the chain is ambiguous and CLI needs user input, resolve it BEFORE showing the confirmation — never show "Auto-detected" as chain.
 
 ### Buy example
 
@@ -71,6 +73,19 @@ $ minara swap -s sell -t '$BONK' -a all
 
 If amount exceeds balance, CLI auto-caps to max.
 
+### Quote limits (CLI 0.5.2+)
+
+Before the confirmation prompt the CLI fetches a quote and prints the expected output, fees,
+slippage tolerance and price impact. It refuses the swap when the slippage tolerance or price
+impact is above 10% (`Swap not sent: quoted slippage tolerance … is above the 10% limit`).
+
+- Treat the refusal as the answer: tell the user the quoted numbers. Do not retry, split the order
+  or switch to another route to get around it.
+- Pass `--max-slippage` / `--max-price-impact` only when the user, after seeing those numbers,
+  explicitly asks for a higher limit. Put the new limit in your confirmation summary.
+- If the quoted output, fees or price impact differ clearly from what you showed the user, stop
+  and show the new numbers before answering the CLI prompt.
+
 ### Dry-run
 
 ```
@@ -90,4 +105,6 @@ When user says "swap AMT IN to OUT":
 **Errors:**
 - `Unable to determine chain for token` → token not found or ambiguous
 - `Swap failed` → insufficient balance, slippage, or API error
+- `Swap not sent: …` → the quote was above a limit or could not be fetched; report it (see *Quote limits*)
+- `No token with the exact symbol $X was found` → ask the user for the contract address
 - `Could not determine balance` → balance lookup failed when selling all
