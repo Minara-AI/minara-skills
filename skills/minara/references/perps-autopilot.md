@@ -72,7 +72,7 @@ change as fund-moving either way:
 
 Viewing the dashboard, performance or trading records needs no confirmation.
 
-**Critical rule:** When autopilot is ON for a wallet, `minara perps order --wallet <name>` is **blocked** for that wallet. Other wallets without autopilot can still trade manually. Agent must check and inform user.
+**Critical rule:** When autopilot is ON for a wallet, `minara perps order --wallet <name>` is **blocked** for that wallet. CLI 0.5.4+ also blocks `perps close` (including `--all`) and `perps leverage` on it, and refuses all three when it cannot read the autopilot status. Other wallets without autopilot can still trade manually. Agent must check and inform user.
 
 ## `minara perps ask`
 

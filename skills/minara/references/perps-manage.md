@@ -75,7 +75,18 @@ Close ALL Positions: 2 positions
 ✔ Closed 2 position(s)
 ```
 
-**Errors:** `No open positions to close`, partial failure reports each position individually.
+Closes are immediate-or-cancel market orders (CLI 0.5.2+). A position that did not fill, or only
+partly filled, is listed under `Failed to close` and the command exits with code 1. Tell the user
+exactly which positions are still open; never re-run the close without a new confirmation.
+
+**Autopilot (CLI 0.5.4+):** `perps close` (including `--all`) is refused while autopilot is ON for
+the wallet, like manual orders. Offer to turn autopilot off first (its own confirmation), use
+another wallet, or cancel.
+
+**Errors:** `No open positions to close`; `Failed to close N position(s)` lists each one; autopilot
+active (see above). If the session expires mid-way and the CLI signs in again, CLI 0.5.4+ sends no
+further closes (`You signed in again during this command…`): check `perps positions` and ask the
+user before running it again.
 
 ## `minara perps cancel`
 
@@ -95,9 +106,16 @@ This command **always** uses an interactive picker. To avoid hanging:
 
 ```
 ? Select order to cancel: ETH BUY 0.5 @ $3,000 oid:12345
-? Cancel? (y/N) y
+🔒 Transaction confirmation required.
+? Are you sure you want to proceed? (y/N) y
+[Touch ID]
 ✔ Order cancelled
 ```
+
+CLI 0.5.2+ treats a cancel like a transaction (confirmation and Touch ID) and warns when the order
+is reduce-only or a TP/SL trigger protecting a position. If you see that warning, the order is a
+stop-loss or take-profit: tell the user the position will be unprotected and get their explicit
+confirmation of that.
 
 **Errors:** `No open orders to cancel`, `Could not find your perps wallet address`
 
@@ -105,6 +123,9 @@ This command **always** uses an interactive picker. To avoid hanging:
 
 **Options:** `-s, --symbol <TOKEN>`, `-l, --leverage <VALUE>`, `-w, --wallet <name>`; CLI 0.5.1+
 also has `-m, --margin <cross|isolated>` and `-y` (agents never pass `-y`).
+
+CLI 0.5.4+ refuses a leverage change while autopilot is ON for the wallet, since the AI's
+positions use that leverage too. Offer to turn autopilot off first, or cancel.
 
 ⚠ **CLI 0.4.7 shows no confirmation and no Touch ID for this command**, and `-s` + `-l` applies at
 once with cross margin. CLI 0.5.1+ shows a transaction confirmation. Either way, your confirmation
