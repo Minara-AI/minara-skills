@@ -15,7 +15,7 @@ MINARA_SKILL_GITHUB="Minara-AI/minara-skills"
 # Minara CLI version to install from npm. A published npm version can't be
 # changed, so a pin keeps a new, unreviewed release from being installed
 # automatically. Update with: scripts/pin-skill-release.sh --cli X.Y.Z
-MINARA_CLI_VERSION="0.5.2"
+MINARA_CLI_VERSION="0.5.4"
 OPENCLAW_DEFAULT_CONFIG_PATH="$HOME/.openclaw/openclaw.json"
 CONFIG_PATH="${OPENCLAW_CONFIG_PATH:-$OPENCLAW_DEFAULT_CONFIG_PATH}"
 SKILLS_DIR="${OPENCLAW_SKILLS_DIR:-$HOME/.openclaw/skills}"
