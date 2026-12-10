@@ -15,7 +15,7 @@ MINARA_SKILL_GITHUB="Minara-AI/minara-skills"
 # Minara CLI version to install from npm. A published npm version can't be
 # changed, so a pin keeps a new, unreviewed release from being installed
 # automatically. Update with: scripts/pin-skill-release.sh --cli X.Y.Z
-MINARA_CLI_VERSION="0.5.2"
+MINARA_CLI_VERSION="0.5.4"
 SKILLS_DIR="$HOME/.claude/skills"
 CLAUDE_MD="$HOME/.claude/CLAUDE.md"
 
