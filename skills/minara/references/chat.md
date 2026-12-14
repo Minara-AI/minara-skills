@@ -8,11 +8,11 @@
 
 | Intent | CLI | Type |
 |--------|-----|------|
-| Quick AI question | `minara ask "QUESTION"` | read-only |
-| Deep AI research | `minara research "QUESTION"` | read-only |
-| AI chat (full options) | `minara chat "QUESTION"` | read-only |
-| Chat with quality mode | `minara chat --quality "QUESTION"` | read-only |
-| Chat with thinking mode | `minara chat --thinking "QUESTION"` | read-only |
+| Quick AI question | `minara ask 'QUESTION'` | read-only |
+| Deep AI research | `minara research 'QUESTION'` | read-only |
+| AI chat (full options) | `minara chat 'QUESTION'` | read-only |
+| Chat with quality mode | `minara chat --quality 'QUESTION'` | read-only |
+| Chat with thinking mode | `minara chat --thinking 'QUESTION'` | read-only |
 | Continue previous chat | `minara chat -c CHAT_ID` | read-only |
 | List past chats | `minara chat --list` | read-only |
 | Show chat history | `minara chat --history CHAT_ID` | read-only |
@@ -24,7 +24,7 @@
 **Options:** `[message]`, `-c, --chat-id <id>`, `--thinking`
 
 ```
-$ minara ask "what's the BTC price outlook?"
+$ minara ask 'what'\''s the BTC price outlook?'
 Minara: Based on current market data, BTC is trading at $66,500...
 ```
 
@@ -37,7 +37,7 @@ If no message → enters interactive REPL.
 **Options:** `[message]`, `-c, --chat-id <id>`, `--thinking`
 
 ```
-$ minara research "detailed Solana DeFi ecosystem analysis"
+$ minara research 'detailed Solana DeFi ecosystem analysis'
 Minara: [detailed quality response...]
 ```
 

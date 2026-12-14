@@ -30,9 +30,9 @@ Non-TTY fallback: if `--type` is omitted in a non-TTY context, CLI defaults to t
 
 | Situation | Blocking behavior | Fix |
 |-----------|------------------|-----|
-| `minara ask` (no message) | Enters interactive REPL | `minara ask "your question here"` |
-| `minara research` (no message) | Enters interactive REPL | `minara research "your question here"` |
-| `minara chat` (no message) | Enters interactive REPL | `minara chat "your question here"` |
+| `minara ask` (no message) | Enters interactive REPL | `minara ask 'your question here'` |
+| `minara research` (no message) | Enters interactive REPL | `minara research 'your question here'` |
+| `minara chat` (no message) | Enters interactive REPL | `minara chat 'your question here'` |
 
 **Always pass the message as a positional argument.** Never run these commands bare.
 

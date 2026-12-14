@@ -146,6 +146,11 @@ _check() {
     failed=1
   fi
 
+  # Skill docs must not show double-quoted free text for ask/research/chat
+  if ! bash scripts/lint-skill-docs.sh; then
+    failed=1
+  fi
+
   # skills/minara/setup.md must offer the same sections the setup scripts write,
   # so a section added by the agent is recognised (and removable) by the scripts.
   local setup_got setup_want marker='<!-- minara:end -->'

@@ -104,13 +104,13 @@ minara perps fund-records
 
 ```bash
 # Single question
-minara chat "What is the current BTC price?"
+minara chat 'What is the current BTC price?'
 
 # Quality mode
-minara chat --quality "Analyze ETH outlook for next week"
+minara chat --quality 'Analyze ETH outlook for next week'
 
 # Reasoning mode
-minara chat --thinking "Compare SOL vs AVAX ecosystem growth"
+minara chat --thinking 'Compare SOL vs AVAX ecosystem growth'
 
 # Interactive REPL
 minara chat
