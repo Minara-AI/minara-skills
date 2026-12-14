@@ -17,8 +17,9 @@ if [[ ! -d "$root" ]]; then
   exit 2
 fi
 
-# `minara ask "…"`, `minara chat --quality "…"`, or `ask "…"` right after a backtick
-pattern='(minara[[:space:]]+|`)(ask|research|chat)([[:space:]]+--[a-z-]+)*[[:space:]]+"'
+# `minara ask "…"`, `minara chat --quality "…"`, `minara chat -c ID "…"`, or
+# `ask "…"` right after a backtick
+pattern='(minara[[:space:]]+|`)(ask|research|chat)([[:space:]]+-{1,2}[A-Za-z][A-Za-z-]*([[:space:]]+[A-Za-z0-9_<>.:-]+)?)*[[:space:]]+"'
 
 # Lines marked ✗ are documented counter-examples and are allowed.
 hits="$(grep -rnE --include='*.md' -- "$pattern" "$root" | grep -v '✗' || true)"
