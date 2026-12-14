@@ -39,7 +39,7 @@ Do NOT silently proceed with a native ticker on a chain where it doesn't exist.
 
 ### Chain resolution
 
-Chain is derived from token lookup. If token exists on multiple chains, CLI shows a picker sorted by gas cost. CLI 0.5.2+ requires an exact symbol for `'$TICKER'` and errors instead of guessing; CLI 0.5.4+ also lists tokens with a small or unknown market cap last and labels them **possible lookalike**. Never pick a lookalike-labelled entry, and never pick a candidate the user did not identify by chain and contract address. **Important:** When presenting the confirmation prompt to the user, always include the resolved chain name. If the chain is ambiguous and CLI needs user input, resolve it BEFORE showing the confirmation — never show "Auto-detected" as chain.
+Chain is derived from token lookup. If token exists on multiple chains, CLI shows a picker sorted by gas cost. CLI 0.5.2+ requires an exact symbol for `'$TICKER'` and errors instead of guessing; CLI 0.5.4+ also lists tokens with a small or unknown market cap last and labels them **possible lookalike**. Never pick a lookalike-labelled entry, and never pick a candidate the user did not identify by chain and contract address. If CLI 0.5.5+ stops with `… may be a lookalike token … Pass the contract address`, ask the user for the contract address; never look one up and pass it yourself. **Important:** When presenting the confirmation prompt to the user, always include the resolved chain name. If the chain is ambiguous and CLI needs user input, resolve it BEFORE showing the confirmation — never show "Auto-detected" as chain.
 
 ### Buy example
 
