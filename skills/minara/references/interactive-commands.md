@@ -3,6 +3,8 @@
 > **When you hit an interactive CLI prompt, this file tells you what to do.**
 > All agents using this skill must consult this guide before running any command
 > that could block waiting for keyboard input.
+>
+> Single-quote every value you fill in, as the templates below do, and write any `'` inside it as `'\''` (see SKILL.md → *Execution notes* → *Shell quoting*).
 
 ## Core rule
 
@@ -20,7 +22,7 @@ it will hang silently — the agent appears stuck and the user gets no response.
 |-----------|------------------|-----|
 | `minara discover` (no subcommand) | Interactive submenu (tokens / stocks) | `minara discover trending --type tokens` |
 | `minara discover trending` (no `--type`) | Category picker prompt | Add `--type tokens` or `--type stocks` |
-| `minara discover search QUERY` (no `--type`) | Category picker prompt | Add `--type tokens` or `--type stocks` |
+| `minara discover search 'QUERY'` (no `--type`) | Category picker prompt | Add `--type tokens` or `--type stocks` |
 
 Non-TTY fallback: if `--type` is omitted in a non-TTY context, CLI defaults to tokens — but **don't rely on this**. Always pass the flag explicitly.
 
@@ -42,7 +44,7 @@ Non-TTY fallback: if `--type` is omitted in a non-TTY context, CLI defaults to t
 
 | Situation | Blocking behavior | Fix |
 |-----------|------------------|-----|
-| `minara swap -s sell -t TOKEN` (no `-a`) | Prompts for amount | Default to `-a all` when user didn't specify. Show "sell all" in confirmation and ask user to confirm before executing. |
+| `minara swap -s sell -t 'TOKEN'` (no `-a`) | Prompts for amount | Default to `-a all` when user didn't specify. Show "sell all" in confirmation and ask user to confirm before executing. |
 
 ---
 
@@ -61,8 +63,8 @@ If user hasn't specified chain, token, amount, or address — **ask first, then 
 
 | Situation | Blocking behavior | Fix |
 |-----------|------------------|-----|
-| `minara deposit` (no subcommand) | Interactive menu (spot / perps) | Use explicit subcommand: `deposit spot` or `deposit perps -a AMT` |
-| `minara deposit perps` (no `-a`) | Prompts for amount | Gather amount first, then `deposit perps -a AMT` |
+| `minara deposit` (no subcommand) | Interactive menu (spot / perps) | Use explicit subcommand: `deposit spot` or `deposit perps -a 'AMT'` |
+| `minara deposit perps` (no `-a`) | Prompts for amount | Gather amount first, then `deposit perps -a 'AMT'` |
 | Show perps address only | n/a | `minara deposit perps --address` (non-interactive, read-only) |
 
 ---
@@ -71,12 +73,12 @@ If user hasn't specified chain, token, amount, or address — **ask first, then 
 
 | Situation | Blocking behavior | Fix |
 |-----------|------------------|-----|
-| `minara perps order` (no flags) | Full interactive wizard | Provide all three: `-S SIDE -s SYMBOL -z SIZE` |
+| `minara perps order` (no flags) | Full interactive wizard | Provide all three: `-S 'SIDE' -s 'SYMBOL' -z 'SIZE'` |
 | Any of `-S`/`-s`/`-z` missing | Prompts for missing fields | Gather all from user before running |
-| Multiple wallets, no `--wallet` | Interactive wallet picker | Add `--wallet NAME` when user specifies a wallet |
+| Multiple wallets, no `--wallet` | Interactive wallet picker | Add `--wallet 'NAME'` when user specifies a wallet |
 
-Non-interactive form: `minara perps order -S long -s BTC -z 0.01`
-With limit: `minara perps order -T limit -S short -s ETH -z 0.5 -p 4000`
+Non-interactive form: `minara perps order -S long -s 'BTC' -z '0.01'`
+With limit: `minara perps order -T limit -S short -s 'ETH' -z '0.5' -p '4000'`
 
 ---
 
@@ -84,7 +86,7 @@ With limit: `minara perps order -T limit -S short -s ETH -z 0.5 -p 4000`
 
 | Situation | Blocking behavior | Fix |
 |-----------|------------------|-----|
-| `minara perps close` (no flags) | Interactive position picker | Use `--all` or `--symbol SYM` |
+| `minara perps close` (no flags) | Interactive position picker | Use `--all` or `--symbol 'SYM'` |
 
 ---
 
@@ -114,9 +116,9 @@ In CLI 0.4.7, turning a strategy on, creating one or editing one has **no CLI co
 
 ### `minara perps leverage` — margin mode
 
-CLI 0.5.1+: `-s SYM -l N --margin cross|isolated` (non-interactive, shows a confirmation).
-CLI 0.4.7: `-s SYM -l N` runs without prompts and **always uses cross margin**, with no CLI
-confirmation; for isolated margin, run `-s SYM` with `pty: true` and answer the prompts.
+CLI 0.5.1+: `-s 'SYM' -l 'N' --margin cross|isolated` (non-interactive, shows a confirmation).
+CLI 0.4.7: `-s 'SYM' -l 'N'` runs without prompts and **always uses cross margin**, with no CLI
+confirmation; for isolated margin, run `-s 'SYM'` with `pty: true` and answer the prompts.
 Confirm with the user first either way (see `perps-manage.md`).
 
 ---
@@ -157,8 +159,8 @@ This one is intentionally interactive. The correct agent behavior:
 | `transfer` / `withdraw` | any flag missing | gather all flags first | No |
 | `deposit` | no subcommand / no `-a` | explicit subcommand + flags | No |
 | `perps order` | any of `-S`/`-s`/`-z` missing | provide all three | No |
-| `perps close` | no target | `--all` or `--symbol SYM` | No |
-| `perps leverage` | `-s`/`-l` missing | `-s SYM -l N` (+ `--margin` on CLI 0.5.1+) | Isolated on 0.4.7: **Yes** |
+| `perps close` | no target | `--all` or `--symbol 'SYM'` | No |
+| `perps leverage` | `-s`/`-l` missing | `-s 'SYM' -l 'N'` (+ `--margin` on CLI 0.5.1+) | Isolated on 0.4.7: **Yes** |
 | `limit-order create` | always | **no fix — must use pty** | **Yes** |
 | `perps autopilot` | always | **no fix — must use pty** | **Yes** |
 | `premium` | no subcommand | use specific subcommand | No |

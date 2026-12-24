@@ -1,11 +1,13 @@
 # Spot Limit Orders
 
 > Execute commands yourself. Use `pty: true` for interactive prompts.
+>
+> Single-quote every value you fill in, as the templates below do, and write any `'` inside it as `'\''` (see SKILL.md → *Execution notes* → *Shell quoting*).
 
 ## ⚠ CRITICAL — Interactive commands (anti-loop)
 
 - `limit-order create` is **fully interactive** (multi-step prompts). Collect all inputs (chain, side, token, price condition, target price, amount, expiry) from the user first, then run with `pty: true` and feed answers sequentially.
-- `limit-order cancel` without an ID enters an **interactive picker**. Always run `limit-order list` first, then pass the specific order ID: `limit-order cancel ID`.
+- `limit-order cancel` without an ID enters an **interactive picker**. Always run `limit-order list` first, then pass the specific order ID: `limit-order cancel 'ID'`.
 - **Never run bare `minara limit-order`** (no subcommand) — it enters an interactive submenu that can hang.
 - **If any command hangs** (no output for 15s), kill it immediately. Do NOT retry. Max 1 retry total.
 
@@ -15,21 +17,21 @@
 |--------|-----|------|
 | Create limit order | `minara limit-order create` (pty) | fund-moving |
 | List active orders | `minara limit-order list` | read-only |
-| Cancel order by ID | `minara limit-order cancel ID` (⚠ always pass ID) | fund-moving |
+| Cancel order by ID | `minara limit-order cancel 'ID'` (⚠ always pass ID) | fund-moving |
 
 **Alias:** `minara lo` = `minara limit-order`
 
 ## `minara limit-order create`
 
 Can be run interactively or with non-interactive flags. 
-Flags: `--chain <chain>`, `--side <side>`, `--token <symbol|address>`, `--condition <above|below>`, `--price <amount>`, `--amount <amount>`, `--expiry <hours>`, `-y, --yes` (skip confirmation; agents never pass this (see SKILL.md *Banned behaviors*)).
+Flags: `--chain 'CHAIN'`, `--side buy|sell`, `--token 'TOKEN'`, `--condition above|below`, `--price 'PRICE'`, `--amount 'AMT'`, `--expiry 'HOURS'`, `-y, --yes` (skip confirmation; agents never pass this (see SKILL.md *Banned behaviors*)).
 
 > **Note:** Even with non-interactive flags, Touch ID is still requested.
 
 > **Claude Code note:** This command requires a real PTY session. Run with `pty: true` and guide the user through each step as the CLI prompts appear. Do not attempt to pass all parameters as flags.
 
 ```
-$ minara limit-order create --chain base --side buy --token PEPE --condition below --price 0.000012 --amount 100 --expiry 24
+$ minara limit-order create --chain 'base' --side buy --token 'PEPE' --condition below --price '0.000012' --amount '100' --expiry '24'
 Limit Order:
   Chain: base · Side: buy · Token: PEPE (0xAbc...)
   Condition: price below $0.000012 · Amount: $100
@@ -46,7 +48,7 @@ Limit Order:
 
 Lists all active orders in a table. Read-only.
 
-## `minara limit-order cancel [ID]`
+## `minara limit-order cancel 'ID'`
 
 **Alias:** `minara lo cancel`
 

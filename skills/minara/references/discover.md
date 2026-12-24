@@ -1,6 +1,8 @@
 # Market Discovery
 
 > Execute commands yourself. All read-only — no confirmation needed.
+>
+> Single-quote every value you fill in, as the templates below do, and write any `'` inside it as `'\''` (see SKILL.md → *Execution notes* → *Shell quoting*).
 
 ## Commands
 
@@ -8,11 +10,11 @@
 |--------|-----|------|
 | Trending tokens | `minara discover trending --type tokens` | read-only |
 | Trending stocks | `minara discover trending --type stocks` | read-only |
-| Search tokens | `minara discover search QUERY --type tokens` | read-only |
-| Search stocks | `minara discover search QUERY --type stocks` | read-only |
+| Search tokens | `minara discover search 'QUERY' --type tokens` | read-only |
+| Search stocks | `minara discover search 'QUERY' --type stocks` | read-only |
 | Fear & Greed index | `minara discover fear-greed` | read-only |
 | Bitcoin metrics | `minara discover btc-metrics` | read-only |
-| Quick price check | `minara discover search ASSET --type tokens` | read-only |
+| Quick price check | `minara discover search 'ASSET' --type tokens` | read-only |
 
 **Default (no subcommand):** interactive submenu.
 
@@ -31,12 +33,12 @@ Trending Tokens:
 
 If no `--type` and no argument: interactive picker (tokens vs stocks). Non-TTY defaults to tokens.
 
-## `minara discover search [keyword]`
+## `minara discover search 'KEYWORD'`
 
 **Options:** `-t, --type <tokens|stocks>` — skip interactive type picker
 
 ```
-$ minara discover search SOL --type tokens
+$ minara discover search 'SOL' --type tokens
 
 Search Results for "SOL":
   Symbol  Name     Address        Chain    Price    Market Cap
@@ -47,7 +49,7 @@ Prompts keyword if missing. Non-TTY defaults type to tokens.
 
 ### Price lookup pattern
 
-For `/price ASSET`: run `minara discover search ASSET --type tokens`, then extract and present **only the price** concisely (name, price, 24h change).
+For `/price ASSET`: run `minara discover search 'ASSET' --type tokens`, then extract and present **only the price** concisely (name, price, 24h change).
 
 ### Multiple results — how to pick
 

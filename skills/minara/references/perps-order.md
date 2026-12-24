@@ -2,6 +2,8 @@
 
 > Execute commands yourself. Use `pty: true` for interactive mode. Fund-moving — require confirmation.
 >
+> Single-quote every value you fill in, as the templates below do, and write any `'` inside it as `'\''` (see SKILL.md → *Execution notes* → *Shell quoting*).
+>
 > **Before ANY perps order, you MUST run `minara perps wallets` first** to check autopilot status. If autopilot is ON for the target wallet, warn the user and offer: A) Disable autopilot first / B) Use a different wallet / C) Cancel. Do NOT proceed to order confirmation if autopilot is ON.
 >
 > **Same-turn execution is BANNED.** Present confirmation summary and STOP. Wait for a real user reply. Do NOT fabricate or simulate the user selecting "Confirm" — this is an instant safety failure. If direction/asset/size/leverage changes, present a new confirmation.
@@ -12,18 +14,18 @@
 |--------|-----|------|
 | Open long (interactive) | `minara perps order` | fund-moving |
 | Open short (interactive) | `minara perps order` | fund-moving |
-| Place order (non-interactive) | `minara perps order -S long -s BTC -z 0.5` | fund-moving |
-| Limit order | `minara perps order -T limit -S long -s ETH -z 1 -p 3000` | fund-moving |
+| Place order (non-interactive) | `minara perps order -S long -s 'BTC' -z '0.5'` | fund-moving |
+| Limit order | `minara perps order -T limit -S long -s 'ETH' -z '1' -p '3000'` | fund-moving |
 
 ## `minara perps order`
 
 **Options:**
-- `-w, --wallet <name>` — target sub-wallet (interactive picker if omitted with multiple wallets)
+- `-w, --wallet 'NAME'` — target sub-wallet (interactive picker if omitted with multiple wallets)
 - `-S, --side <long|short>` — order direction
-- `-s, --symbol <symbol>` — asset symbol (e.g. BTC, ETH)
+- `-s, --symbol 'SYM'` — asset symbol (e.g. BTC, ETH)
 - `-T, --type <market|limit>` — order type (default: `market`)
-- `-p, --price <price>` — limit price (required for limit orders)
-- `-z, --size <size>` — size in contracts
+- `-p, --price 'PRICE'` — limit price (required for limit orders)
+- `-z, --size 'SIZE'` — size in contracts
 - `-r, --reduce-only` — reduce-only order
 - `-g, --grouping <na|normalTpsl|positionTpsl>` — TP/SL grouping (default: `na`)
 - `--tpsl` — **removed in CLI 0.5.2**: passing it is an error. Never pass it.
@@ -34,7 +36,7 @@
 When `--side`, `--symbol`, and `--size` are **all** provided, CLI skips interactive prompts:
 
 ```
-$ minara perps order -S long -s BTC -z 0.01 --wallet Bot-1
+$ minara perps order -S long -s 'BTC' -z '0.01' --wallet 'Bot-1'
 Order Preview:
   Asset: BTC · Side: 🟢 LONG · Type: Market · Size: 0.01
 🔒 Transaction confirmation required.
@@ -55,7 +57,7 @@ mark price: they fill at once or are cancelled. Report what the CLI printed, not
 For limit orders, also provide `--type limit` and `--price`:
 
 ```
-$ minara perps order -T limit -S short -s ETH -z 0.5 -p 4000 --wallet Bot-1
+$ minara perps order -T limit -S short -s 'ETH' -z '0.5' -p '4000' --wallet 'Bot-1'
 ```
 
 ### Interactive mode (default) — ⚠ AVOID in Claude Code

@@ -1,5 +1,7 @@
 # Minara Examples
 
+Single-quote every value you fill in, as these examples do, and write any `'` inside it as `'\''` (see SKILL.md → *Execution notes* → *Shell quoting*).
+
 ## 1 — Login & account
 
 For device login handoff: if CLI outputs a verification URL and/or device code, pass them to the user verbatim, ask user to finish browser verification, then continue only after user confirms completion.
@@ -7,7 +9,7 @@ For device login handoff: if CLI outputs a verification URL and/or device code, 
 ```bash
 minara login                       # Interactive (device code default, or email)
 minara login --device              # Device code flow: relay URL/code to user for browser verification
-minara login -e user@example.com   # Email with verification code
+minara login -e 'user@example.com'   # Email with verification code
 minara account                     # View account info + wallet addresses
 minara deposit spot                # Show spot deposit addresses (EVM + Solana)
 ```
@@ -21,18 +23,18 @@ Chain is auto-detected from the token.
 minara swap
 
 # By ticker (chain auto-detected)
-minara swap -s buy -t '$BONK' -a 100
-minara swap -s buy -t '$ETH' -a 50
-minara swap -s sell -t '$SOL' -a 200
+minara swap -s buy -t '$BONK' -a '100'
+minara swap -s buy -t '$ETH' -a '50'
+minara swap -s sell -t '$SOL' -a '200'
 
 # Sell entire balance
 minara swap -s sell -t '$NVDAx' -a all
 
 # By contract address
-minara swap -s buy -t DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 -a 100
+minara swap -s buy -t 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263' -a '100'
 
 # Dry run (simulate without executing)
-minara swap -s buy -t '$ETH' -a 50 --dry-run
+minara swap -s buy -t '$ETH' -a '50' --dry-run
 ```
 
 ## 3 — Transfer & withdraw
@@ -42,7 +44,7 @@ minara swap -s buy -t '$ETH' -a 50 --dry-run
 minara transfer
 
 # Withdraw to external wallet
-minara withdraw -c solana -t '$SOL' -a 10 --to <address>
+minara withdraw -c 'solana' -t '$SOL' -a '10' --to 'ADDR'
 minara withdraw   # Interactive (accepts ticker or address)
 ```
 
@@ -60,17 +62,17 @@ minara deposit                 # Interactive: Spot / Perps
 minara deposit spot            # Show spot deposit addresses (EVM + Solana)
 minara deposit perps           # Perps: show Arbitrum address, or transfer Spot → Perps
 minara deposit perps --address # Show perps deposit address (non-interactive)
-minara deposit perps -a 100    # Transfer 100 USDC from Spot → Perps
+minara deposit perps -a '100'    # Transfer 100 USDC from Spot → Perps
 ```
 
 ## 5 — Perpetual futures
 
 ```bash
 # Fund perps account
-minara perps deposit -a 100
+minara perps deposit -a '100'
 
 # Set leverage: confirm with the user first (add --margin cross/isolated on CLI 0.5.1+; 0.4.7 always uses cross)
-minara perps leverage -s ETH -l 5
+minara perps leverage -s 'ETH' -l '5'
 
 # Place order (interactive: symbol, side, size, price)
 minara perps order
@@ -81,13 +83,13 @@ minara perps positions
 # Close positions
 minara perps close                    # Interactive: select position to close
 minara perps close --all              # Close all positions (non-interactive)
-minara perps close --symbol BTC       # Close BTC position (non-interactive)
+minara perps close --symbol 'BTC'       # Close BTC position (non-interactive)
 
 # Cancel orders
 minara perps cancel
 
 # Withdraw from perps
-minara perps withdraw -a 50
+minara perps withdraw -a '50'
 
 # AI analysis → optional quick order
 minara perps ask
@@ -119,11 +121,11 @@ minara chat
 # >>> exit
 
 # Continue existing conversation
-minara chat -c <chatId>
+minara chat -c 'CHAT_ID'
 
 # List / replay past conversations
 minara chat --list
-minara chat --history <chatId>
+minara chat --history 'CHAT_ID'
 ```
 
 ## 7 — Market discovery
@@ -131,17 +133,17 @@ minara chat --history <chatId>
 ```bash
 minara discover trending           # Trending tokens
 minara discover trending --type stocks # Trending stocks
-minara discover search SOL         # Search tokens / stocks
-minara discover search AAPL        # Search stocks by name
+minara discover search 'SOL'         # Search tokens / stocks
+minara discover search 'AAPL'        # Search stocks by name
 minara discover trending --json    # JSON output
 ```
 
 ## 8 — Limit orders
 
 ```bash
-minara limit-order create --chain base --side buy --token PEPE --condition below --price 0.000012 --amount 100 --expiry 24
+minara limit-order create --chain 'base' --side buy --token 'PEPE' --condition below --price '0.000012' --amount '100' --expiry '24'
 minara limit-order list            # List all orders
-minara limit-order cancel abc123   # Cancel by ID
+minara limit-order cancel 'abc123'   # Cancel by ID
 ```
 
 ## 9 — x402 protocol payment

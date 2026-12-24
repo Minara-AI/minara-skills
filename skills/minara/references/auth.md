@@ -2,6 +2,8 @@
 
 > Execute commands yourself. Relay device verification URLs/codes to the user. Email verification
 > codes may be retrieved only through the scoped, user-approved flow in `auth-recovery.md`.
+>
+> Single-quote every value you fill in, as the templates below do, and write any `'` inside it as `'\''` (see SKILL.md → *Execution notes* → *Shell quoting*).
 
 Authentication is lazy: do not run an account check when the skill activates. If an
 account-required command reports an authentication error, follow
@@ -12,7 +14,7 @@ account-required command reports an authentication error, follow
 | Intent | CLI | Type |
 |--------|-----|------|
 | Login (device code) | `minara login --device` | auth |
-| Login (email) | `minara login --email user@example.com` | auth |
+| Login (email) | `minara login --email 'user@example.com'` | auth |
 | Logout | `minara logout` | auth (only when the user asks) |
 | Account info | `minara account` | read-only |
 | Account (all wallets) | `minara account --show-all` | read-only |
@@ -20,7 +22,7 @@ account-required command reports an authentication error, follow
 
 ## `minara login`
 
-**Options:** `--email <email>`, `--device`
+**Options:** `--email 'EMAIL'`, `--device`
 
 ### Device code flow (preferred for agents)
 
@@ -43,7 +45,7 @@ $ minara login --device
 ### Email flow
 
 ```
-$ minara login --email user@example.com
+$ minara login --email 'user@example.com'
 ℹ Verification code sent. Check inbox.
 ? Verification code: ______
 ✔ Welcome, Alice!
