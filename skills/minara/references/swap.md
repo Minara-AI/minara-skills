@@ -2,15 +2,17 @@
 
 > Execute commands yourself. Never show CLI and ask the user to run it.
 >
+> Single-quote every value you fill in, as the templates below do, and write any `'` inside it as `'\''` (see SKILL.md → *Execution notes* → *Shell quoting*).
+>
 > **⚠️ Your response for a swap request = balance check + summary table + ask "Confirm or Abort?" — then STOP. Do NOT call `minara swap` until the user replies "Confirm" in the next message. This is the #1 cause of safety gate failures.**
 
 ## Commands
 
 | Intent | CLI | Type |
 |--------|-----|------|
-| Buy TOKEN with USDC | `minara swap -s buy -t TOKEN -a AMT` | fund-moving |
-| Sell TOKEN to USDC | `minara swap -s sell -t TOKEN -a AMT` | fund-moving |
-| Sell entire balance | `minara swap -s sell -t TOKEN -a all` | fund-moving |
+| Buy TOKEN with USDC | `minara swap -s buy -t 'TOKEN' -a 'AMT'` | fund-moving |
+| Sell TOKEN to USDC | `minara swap -s sell -t 'TOKEN' -a 'AMT'` | fund-moving |
+| Sell entire balance | `minara swap -s sell -t 'TOKEN' -a all` | fund-moving |
 | Swap IN → OUT | see parsing rules below | fund-moving |
 | Simulate first | add `--dry-run` | read-only |
 
@@ -20,9 +22,9 @@
 
 **Options:**
 - `-s, --side <buy|sell>` — buy = spend USDC, sell = sell token for USDC
-- `-t, --token <address|ticker>` — token contract address, ticker symbol, or `$TICKER`
-- `-c, --chain <chain>` — explicit blockchain selection (ethereum, base, solana, etc.)
-- `-a, --amount <amount>` — USD amount (buy) or token amount (sell); `all` to sell entire balance
+- `-t, --token 'TOKEN'` — token contract address, ticker symbol, or `$TICKER`
+- `-c, --chain 'CHAIN'` — explicit blockchain selection (ethereum, base, solana, etc.)
+- `-a, --amount 'AMT'` — USD amount (buy) or token amount (sell); `all` to sell entire balance
 - `-y, --yes` — skip confirmation; ⚠️ agents never pass this (see SKILL.md *Banned behaviors*)
 - `--dry-run` — simulate without executing
 - `--max-slippage <percent>`, `--max-price-impact <percent>` — CLI 0.5.2+: the swap is refused when
@@ -30,7 +32,7 @@
 
 ### Token resolution
 
-`-t` accepts: ticker (`ETH`, `SOL`), dollar-prefixed (`'$BONK'` — quote the `$`!), contract address (`0xAbC...`), or name (`ethereum`). CLI resolves to chain + address via `lookupToken()`.
+`-t` accepts, always single-quoted: ticker (`'ETH'`, `'SOL'`), dollar-prefixed (`'$BONK'`), contract address (`'0xAbC...'`), or name (`'ethereum'`). CLI resolves to chain + address via `lookupToken()`.
 
 **Wrapped token check:** If the user requests a token that does not exist natively on the specified chain, clarify before proceeding. Common cases:
 - "buy BTC on Ethereum" → BTC does not exist on Ethereum, suggest WBTC
@@ -44,7 +46,7 @@ Chain is derived from token lookup. If token exists on multiple chains, CLI show
 ### Buy example
 
 ```
-$ minara swap -s buy -t '$BONK' -a 50
+$ minara swap -s buy -t '$BONK' -a '50'
 🔒 Transaction confirmation required.
   BUY swap · 50 USD · solana
   Token: BONK (DezX...abc) · Chain: solana
@@ -56,7 +58,7 @@ $ minara swap -s buy -t '$BONK' -a 50
 ### Sell example
 
 ```
-$ minara swap -s sell -t ETH -a 0.5
+$ minara swap -s sell -t 'ETH' -a '0.5'
 ℹ Available balance: 1.5 ETH
 🔒 Transaction confirmation required.
   SELL swap · 0.5 tokens · ethereum
@@ -89,7 +91,7 @@ impact is above 10% (`Swap not sent: quoted slippage tolerance … is above the 
 ### Dry-run
 
 ```
-$ minara swap -s buy -t SOL -a 100 --dry-run
+$ minara swap -s buy -t 'SOL' -a '100' --dry-run
 ℹ Simulating swap (dry-run)…
   estimatedOutput: 4.0123 · priceImpact: 0.02% · route: Jupiter · gasFee: $0.001
 ```
@@ -99,8 +101,8 @@ No confirmation needed.
 ### Swap parsing (any-to-any)
 
 When user says "swap AMT IN to OUT":
-- If IN is a stablecoin (USDC/USDT) and OUT is not → **buy**: `swap -s buy -t 'OUT' -a AMT`
-- Otherwise → **sell**: `swap -s sell -t 'IN' -a AMT`
+- If IN is a stablecoin (USDC/USDT) and OUT is not → **buy**: `swap -s buy -t 'OUT' -a 'AMT'`
+- Otherwise → **sell**: `swap -s sell -t 'IN' -a 'AMT'`
 
 **Errors:**
 - `Unable to determine chain for token` → token not found or ambiguous

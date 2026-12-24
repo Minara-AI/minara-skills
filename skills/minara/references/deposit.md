@@ -1,6 +1,8 @@
 # Deposit / Receive
 
 > Execute commands yourself. Some modes are fund-moving.
+>
+> Single-quote every value you fill in, as the templates below do, and write any `'` inside it as `'\''` (see SKILL.md → *Execution notes* → *Shell quoting*).
 
 ## Commands
 
@@ -8,7 +10,7 @@
 |--------|-----|------|
 | Show deposit addresses | `minara deposit spot` | read-only |
 | Show perps deposit address | `minara deposit perps --address` | read-only |
-| Transfer spot → perps | `minara deposit perps -a AMT` | fund-moving |
+| Transfer spot → perps | `minara deposit perps -a 'AMT'` | fund-moving |
 | Interactive menu | `minara deposit` | mixed |
 
 **Alias:** `minara receive` = `minara deposit`
@@ -50,7 +52,7 @@ Perps Deposit Address:
 ### Transfer spot → perps
 
 ```
-$ minara deposit perps -a 100
+$ minara deposit perps -a '100'
 ⚠ This will transfer USDC from Spot → Perps.
 🔒 Transfer 100 USDC · Spot → Perps
 ? Confirm? (y/N) y

@@ -1,6 +1,8 @@
 # Perps Autopilot / AI Analysis
 
 > Execute commands yourself. Use `pty: true` — fully interactive dashboards.
+>
+> Single-quote every value you fill in, as the templates below do, and write any `'` inside it as `'\''` (see SKILL.md → *Execution notes* → *Shell quoting*).
 
 ## ⚠ CRITICAL — Interactive commands (anti-loop)
 
@@ -18,7 +20,7 @@ Both commands below are **fully interactive** (multi-step prompts). To prevent h
 | Autopilot dashboard | `minara perps autopilot` | risk-changing — confirm each change |
 | AI long/short analysis | `minara perps ask` | read-only (+ optional order) |
 
-Both accept `-w, --wallet <name>`.
+Both accept `-w, --wallet 'NAME'`.
 
 ## `minara perps autopilot`
 
@@ -29,7 +31,7 @@ Per-wallet, multi-strategy AI trading. Interactive dashboard.
 **Flow:** Pick wallet → view strategy dashboard → choose action
 
 ```
-$ minara perps autopilot --wallet Default
+$ minara perps autopilot --wallet 'Default'
 
 Autopilot Dashboard — Default wallet
 
@@ -61,7 +63,7 @@ change as fund-moving either way:
    positions, strategy name, action, symbols and config after the change, and the line "The AI
    will trade this wallet's funds automatically until autopilot is turned off." STOP until the user
    replies.
-3. After the user confirms, run `minara perps autopilot --wallet NAME` with `pty: true`:
+3. After the user confirms, run `minara perps autopilot --wallet 'NAME'` with `pty: true`:
    - select the approved strategy, checking that the name and ID shown match;
    - perform only the approved action, entering only the approved values;
    - if the CLI asks for confirmation, answer it as described in `SKILL.md` step 4;
@@ -72,7 +74,7 @@ change as fund-moving either way:
 
 Viewing the dashboard, performance or trading records needs no confirmation.
 
-**Critical rule:** When autopilot is ON for a wallet, `minara perps order --wallet <name>` is **blocked** for that wallet. CLI 0.5.4+ also blocks `perps close` (including `--all`) and `perps leverage` on it, and refuses all three when it cannot read the autopilot status. Other wallets without autopilot can still trade manually. Agent must check and inform user.
+**Critical rule:** When autopilot is ON for a wallet, `minara perps order --wallet 'NAME'` is **blocked** for that wallet. CLI 0.5.4+ also blocks `perps close` (including `--all`) and `perps leverage` on it, and refuses all three when it cannot read the autopilot status. Other wallets without autopilot can still trade manually. Agent must check and inform user.
 
 ## `minara perps ask`
 
@@ -87,7 +89,7 @@ flow in a later message.
 **Flow:** Select asset → analysis style → margin → leverage → AI analysis → optional quick order
 
 ```
-$ minara perps ask --wallet Bot-1
+$ minara perps ask --wallet 'Bot-1'
 
 ? Asset to analyze: BTC
 ? Analysis style: Day Trading (hours–day)
