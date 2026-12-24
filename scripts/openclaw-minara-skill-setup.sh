@@ -8,8 +8,8 @@ set -euo pipefail
 # Skill release to install. A download is used only if its files hash to
 # MINARA_SKILL_SHA256. Both values are written by scripts/pin-skill-release.sh
 # after a release is published; do not edit them by hand.
-MINARA_SKILL_VERSION="3.0.8"
-MINARA_SKILL_SHA256="05508a51b16276777e7f99dfbd20ddeda79096b4f6f4a026f239c1f77768c7b4"
+MINARA_SKILL_VERSION="3.0.9"
+MINARA_SKILL_SHA256="2232c9c79f80d188e52821ec800df00af2730eedd4d2fa341b5547c537cecf05"
 MINARA_SKILL_GITHUB="Minara-AI/minara-skills"
 
 # Minara CLI version to install from npm. A published npm version can't be
